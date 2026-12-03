@@ -1,0 +1,1388 @@
+/* ==========================================================================
+   Твоят Шанс — Основна клиентска логика (Каталог, Количка, Поръчка, Споделяне)
+   ========================================================================== */
+
+// По желание тук може да въведете данни за контакт на магазина (за директни поръчки)
+const SHOP_CONFIG = {
+  brandName: 'Твоят Шанс',
+  defaultTitle: 'Твоят Шанс — Онлайн витрина',
+  phone: '',       // напр. '+359888123456'
+  email: '',       // напр. 'orders@example.com'
+  itemsPerPage: 16
+};
+
+const STORAGE_KEYS = {
+  cart: 'onlineshop_cart_v1',
+  adminSession: 'onlineshop_admin_session',
+  githubToken: 'onlineshop_gh_token'
+};
+
+// Състояние на приложението
+let products = [];
+let baseFilteredProducts = [];
+let currentFilteredProducts = [];
+let currentPage = 1;
+let currentCategoryFilter = 'Всички';
+let currentSearchQuery = '';
+let currentSort = 'default';
+let currentShipmentFilter = 'Всички';
+let currentSizeFilter = 'Всички';
+let onlyAvailable = false;
+let isAdminLoggedIn = false;
+let hasUnsavedChanges = false;
+
+// Състояние на количка и бърза поръчка
+let cart = [];
+let quickOrderProductId = null;
+
+// Състояние на лайтбокс галерия
+let lightboxImages = [];
+let lightboxIndex = 0;
+
+const sizeEligibleCategories = ['облекло', 'дрехи', 'обувки', 'за деца'];
+const clothingSubcategories = ['облекло', 'дрехи', 'обувки', 'за деца', 'очила'];
+
+const categoriesStructure = [
+  {
+    name: 'Облекло',
+    icon: 'fa-shirt',
+    badge: 'Мода & Стил',
+    gradient: 'from-blue-600 to-indigo-800',
+    subTextColor: 'text-blue-100',
+    spanClass: 'col-span-2 sm:col-span-1',
+    subcategories: ['Всичко от облекло', 'Дрехи', 'Обувки', 'За деца', 'Очила']
+  },
+  {
+    name: 'Електроника',
+    icon: 'fa-laptop',
+    badge: 'Техника',
+    gradient: 'from-cyan-500 to-blue-600',
+    subTextColor: 'text-cyan-100'
+  },
+  {
+    name: 'Дом и кухня',
+    icon: 'fa-house-user',
+    badge: 'Уют & Уреди',
+    gradient: 'from-emerald-500 to-teal-700',
+    subTextColor: 'text-emerald-100'
+  },
+  {
+    name: 'Здраве и красота',
+    icon: 'fa-heart-pulse',
+    badge: 'Грижа',
+    gradient: 'from-pink-500 to-rose-600',
+    subTextColor: 'text-pink-100'
+  },
+  {
+    name: 'Играчки и занятия',
+    icon: 'fa-gamepad',
+    badge: 'Забава',
+    gradient: 'from-amber-400 to-orange-500',
+    subTextColor: 'text-amber-100'
+  },
+  {
+    name: 'Спорт и на открито',
+    icon: 'fa-person-biking',
+    badge: 'Активност',
+    gradient: 'from-teal-500 to-emerald-700',
+    subTextColor: 'text-teal-100'
+  },
+  {
+    name: 'Автомобилна',
+    icon: 'fa-car',
+    badge: 'За колата',
+    gradient: 'from-red-600 to-rose-700',
+    subTextColor: 'text-red-100'
+  },
+  {
+    name: 'Домашни любимци',
+    icon: 'fa-paw',
+    badge: 'Любимци',
+    gradient: 'from-purple-500 to-indigo-700',
+    subTextColor: 'text-purple-100'
+  },
+  {
+    name: 'Инструменти',
+    icon: 'fa-screwdriver-wrench',
+    badge: 'Майстори',
+    gradient: 'from-slate-600 to-slate-800',
+    subTextColor: 'text-slate-200'
+  },
+  {
+    name: 'Градина',
+    icon: 'fa-leaf',
+    badge: 'Двор & Градина',
+    gradient: 'from-green-500 to-emerald-700',
+    subTextColor: 'text-green-100'
+  }
+];
+
+/* --------------------------------------------------------------------------
+   Помощни функции
+   -------------------------------------------------------------------------- */
+
+function escapeHtml(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getImageUrl(url) {
+  if (!url || typeof url !== 'string' || url.trim() === '') {
+    return 'https://via.placeholder.com/400x400?text=%D0%9D%D1%8F%D0%BC%D0%B0+%D1%81%D0%BD%D0%B8%D0%BC%D0%BA%D0%B0';
+  }
+  return `https://wsrv.nl/?url=${encodeURIComponent(url.trim())}`;
+}
+
+function getActivePrice(p) {
+  const promo = p.promoPrice !== undefined && p.promoPrice !== null && p.promoPrice !== '' ? Number(p.promoPrice) : null;
+  if (promo !== null && !Number.isNaN(promo)) return promo;
+  const sale = p.salePrice !== undefined && p.salePrice !== null && p.salePrice !== '' ? Number(p.salePrice) : null;
+  if (sale !== null && !Number.isNaN(sale)) return sale;
+  return Number(p.regularPrice) || 0;
+}
+
+function getStockStatus(p) {
+  if (p.stockStatus) return p.stockStatus;
+  if (p.sold === true) return 'продаден';
+  return 'наличен';
+}
+
+function getDiscountPercent(p) {
+  const activePrice = getActivePrice(p);
+  const regular = Number(p.regularPrice) || 0;
+  if (regular <= activePrice || regular <= 0) return 0;
+  return Math.round(((regular - activePrice) / regular) * 100);
+}
+
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+
+  const colors = {
+    success: 'bg-gray-900 text-white border-gray-700',
+    info: 'bg-emagBlue text-white border-blue-500',
+    warning: 'bg-amber-600 text-white border-amber-500',
+    error: 'bg-red-600 text-white border-red-500'
+  };
+
+  const icons = {
+    success: 'fa-circle-check text-green-400',
+    info: 'fa-circle-info text-blue-200',
+    warning: 'fa-triangle-exclamation text-amber-200',
+    error: 'fa-circle-xmark text-red-200'
+  };
+
+  const toast = document.createElement('div');
+  toast.className = `toast-item pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-xl border text-xs sm:text-sm font-semibold ${colors[type] || colors.success}`;
+  toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.success}"></i><span>${escapeHtml(message)}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(8px)';
+    toast.style.transition = 'all 0.2s ease';
+    setTimeout(() => toast.remove(), 220);
+  }, 2600);
+}
+
+async function copyToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      // fallback по-долу
+    }
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    return ok;
+  } catch (_) {
+    return false;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Директни линкове и споделяне на конкретен артикул
+   -------------------------------------------------------------------------- */
+
+function getProductUrl(productId) {
+  if (window.location.protocol === 'file:') {
+    const base = window.location.href.split('#')[0].split('?')[0];
+    return `${base}#product-${productId}`;
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set('product', String(productId));
+  url.hash = '';
+  return url.toString();
+}
+
+function getProductIdFromLocation() {
+  const params = new URLSearchParams(window.location.search);
+  const queryId = params.get('product');
+  if (queryId && !Number.isNaN(Number(queryId))) {
+    return Number(queryId);
+  }
+  const hashMatch = window.location.hash.match(/^#product-(\d+)$/);
+  if (hashMatch) {
+    return Number(hashMatch[1]);
+  }
+  return null;
+}
+
+function updateUrlForProduct(productId, push = true) {
+  if (window.location.protocol === 'file:') {
+    window.location.hash = `product-${productId}`;
+    return;
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set('product', String(productId));
+  url.hash = '';
+  if (push) {
+    history.pushState({ productId }, '', url.toString());
+  } else {
+    history.replaceState({ productId }, '', url.toString());
+  }
+}
+
+function clearProductFromUrl() {
+  document.title = SHOP_CONFIG.defaultTitle;
+  if (window.location.protocol === 'file:') {
+    if (window.location.hash.startsWith('#product-')) {
+      history.replaceState({}, '', window.location.href.split('#')[0]);
+    }
+    return;
+  }
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('product')) {
+    url.searchParams.delete('product');
+    history.replaceState({}, '', url.toString());
+  }
+}
+
+async function copyProductLink(productId, btnElement = null) {
+  const url = getProductUrl(productId);
+  const ok = await copyToClipboard(url);
+  if (ok) {
+    showToast('Линкът към артикула е копиран!', 'success');
+    if (btnElement) {
+      const originalHtml = btnElement.innerHTML;
+      btnElement.innerHTML = '<i class="fa-solid fa-check text-green-500"></i>' + (btnElement.dataset.label ? ' <span>Копирано!</span>' : '');
+      setTimeout(() => {
+        btnElement.innerHTML = originalHtml;
+      }, 1800);
+    }
+  } else {
+    showToast('Неуспешно копиране. Моля, копирайте адреса от браузъра.', 'warning');
+  }
+}
+
+async function shareProductNative(productId) {
+  const product = products.find(p => p.id === productId);
+  if (!product) return;
+  const url = getProductUrl(productId);
+  const activePrice = getActivePrice(product).toFixed(2);
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: product.title,
+        text: `${product.title} — ${activePrice} €`,
+        url
+      });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  await copyProductLink(productId);
+}
+
+/* --------------------------------------------------------------------------
+   Зареждане и инициализация
+   -------------------------------------------------------------------------- */
+
+window.addEventListener('DOMContentLoaded', async () => {
+  loadCart();
+  renderCategoryDropdownMenu();
+  if (typeof restoreAdminSession === 'function') {
+    restoreAdminSession();
+  }
+  await loadProducts();
+  openSharedProductIfPresent();
+});
+
+window.addEventListener('popstate', () => {
+  const productId = getProductIdFromLocation();
+  if (productId && products.some(p => p.id === productId)) {
+    openProductModal(productId, false);
+  } else {
+    const modal = document.getElementById('productModal');
+    if (modal) modal.classList.add('hidden');
+    document.title = SHOP_CONFIG.defaultTitle;
+  }
+});
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (!document.getElementById('lightboxModal').classList.contains('hidden')) {
+      closeLightbox();
+    } else if (!document.getElementById('checkoutModal').classList.contains('hidden')) {
+      closeCheckoutModal();
+    } else if (!document.getElementById('cartDrawer').classList.contains('hidden')) {
+      closeCartDrawer();
+    } else if (!document.getElementById('productModal').classList.contains('hidden')) {
+      closeProductModal();
+    } else if (!document.getElementById('adminModal').classList.contains('hidden')) {
+      closeAdminModal();
+    }
+  } else if (!document.getElementById('lightboxModal').classList.contains('hidden')) {
+    if (e.key === 'ArrowLeft') stepLightbox(-1);
+    if (e.key === 'ArrowRight') stepLightbox(1);
+  }
+});
+
+window.addEventListener('beforeunload', (e) => {
+  if (hasUnsavedChanges) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+async function loadProducts() {
+  try {
+    const cacheBuster = `?t=${Date.now()}`;
+    let response = await fetch('data/products.json' + cacheBuster, { cache: 'no-store' });
+    if (!response.ok) {
+      response = await fetch('products.json' + cacheBuster, { cache: 'no-store' });
+    }
+    if (!response.ok) throw new Error('Неуспешно зареждане на каталога');
+    products = await response.json();
+  } catch (error) {
+    console.warn('Грешка при зареждане на products.json:', error);
+    products = [];
+    showToast('Неуспешно зареждане на продуктите. Опитайте да презаредите.', 'warning');
+  }
+
+  renderHomeView();
+  applyFiltersAndRender();
+}
+
+function openSharedProductIfPresent() {
+  const sharedId = getProductIdFromLocation();
+  if (!sharedId) return;
+
+  const found = products.find(p => p.id === sharedId);
+  if (found) {
+    showCatalogView();
+    openProductModal(sharedId, false);
+  } else {
+    showToast('Споделеният артикул не беше намерен или вече е премахнат.', 'warning');
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Навигация и начален изглед
+   -------------------------------------------------------------------------- */
+
+function showCatalogView() {
+  switchView('catalog');
+}
+
+function switchView(view) {
+  const homeView = document.getElementById('homeView');
+  const catalogView = document.getElementById('catalogView');
+  if (view === 'home') {
+    homeView.classList.remove('hidden');
+    catalogView.classList.add('hidden');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    homeView.classList.add('hidden');
+    catalogView.classList.remove('hidden');
+  }
+}
+
+function getCategoryCount(categoryName) {
+  if (categoryName === 'Облекло') {
+    return products.filter(p => p.category && clothingSubcategories.includes(p.category.trim().toLowerCase())).length;
+  }
+  const target = categoryName.trim().toLowerCase();
+  return products.filter(p => p.category && p.category.trim().toLowerCase() === target).length;
+}
+
+function renderHomeView() {
+  const availableCount = products.filter(p => getStockStatus(p) === 'наличен').length;
+  const heroCounter = document.getElementById('heroAvailableCount');
+  if (heroCounter) {
+    heroCounter.textContent = `${availableCount} налични артикула`;
+  }
+
+  renderFeaturedProducts();
+  renderHomeCategories();
+}
+
+function renderFeaturedProducts() {
+  const grid = document.getElementById('featuredProductsGrid');
+  const section = document.getElementById('featuredSection');
+  if (!grid || !section) return;
+
+  const available = products.filter(p => getStockStatus(p) === 'наличен');
+  const featured = [...available]
+    .sort((a, b) => {
+      const pDiff = (b.priority ? 1 : 0) - (a.priority ? 1 : 0);
+      if (pDiff !== 0) return pDiff;
+      return getDiscountPercent(b) - getDiscountPercent(a);
+    })
+    .slice(0, 4);
+
+  if (featured.length === 0) {
+    section.classList.add('hidden');
+    return;
+  }
+
+  section.classList.remove('hidden');
+  grid.innerHTML = featured.map(renderProductCardHtml).join('');
+}
+
+function renderHomeCategories() {
+  const grid = document.getElementById('homeCategoriesGrid');
+  if (!grid) return;
+
+  grid.innerHTML = categoriesStructure.map(cat => {
+    const count = getCategoryCount(cat.name);
+    const hasSubs = cat.subcategories && cat.subcategories.length > 0;
+    const subChips = hasSubs
+      ? `<div class="flex flex-wrap gap-1 pt-1">
+           ${cat.subcategories.filter(s => !s.startsWith('Всичко')).map(sub => `
+             <span onclick="event.stopPropagation(); showCatalogView(); filterByCategory('${escapeHtml(sub)}');" class="bg-black/25 hover:bg-white hover:text-blue-900 transition px-2 py-0.5 rounded text-[10px] font-semibold">
+               ${escapeHtml(sub)}
+             </span>
+           `).join('')}
+         </div>`
+      : `<p class="text-[11px] ${cat.subTextColor || 'text-white/80'} mt-2 flex items-center gap-1 group-hover:underline">
+           ${count} артикула <i class="fa-solid fa-chevron-right text-[9px]"></i>
+         </p>`;
+
+    return `
+      <div onclick="showCatalogView(); filterByCategory('${escapeHtml(cat.name)}');" class="group relative overflow-hidden rounded-2xl bg-gradient-to-br ${cat.gradient} text-white p-5 h-48 sm:h-52 flex flex-col justify-between shadow-md cursor-pointer hover:shadow-xl hover:-translate-y-1 transition duration-300 ${cat.spanClass || ''}">
+        <i class="fa-solid ${cat.icon} text-5xl sm:text-6xl opacity-15 absolute right-3 bottom-3 group-hover:scale-125 group-hover:-rotate-6 transition duration-300"></i>
+        <div class="flex items-center justify-between gap-2 relative z-10">
+          <span class="bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[10px] font-bold w-fit border border-white/20">
+            ${escapeHtml(cat.badge)}
+          </span>
+          ${hasSubs ? `<span class="text-[10px] font-bold bg-black/20 px-2 py-0.5 rounded-full">${count}</span>` : ''}
+        </div>
+        <div class="relative z-10 space-y-1">
+          <h3 class="text-lg sm:text-xl font-black leading-tight">${escapeHtml(cat.name)}</h3>
+          ${subChips}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderCategoryDropdownMenu() {
+  const container = document.getElementById('categoryDropdownItems');
+  if (!container) return;
+
+  let html = `
+    <a href="javascript:void(0)" onclick="filterByCategory('Всички'); closeCategoryDropdown();" class="block px-4 py-2.5 text-sm hover:bg-gray-100 font-semibold transition border-b">
+      <i class="fa-solid fa-house mr-2 text-emagOrange"></i> Всички продукти
+    </a>
+  `;
+
+  categoriesStructure.forEach((cat, index) => {
+    const hasSubs = cat.subcategories && cat.subcategories.length > 0;
+    if (hasSubs) {
+      html += `
+        <div class="border-b border-gray-50 last:border-b-0">
+          <div onclick="toggleSubmenu(event, 'sub-${index}')" class="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-gray-100 cursor-pointer transition select-none font-medium text-gray-800">
+            <div class="flex items-center gap-2">
+              <i class="fa-solid ${cat.icon} text-gray-400 w-5"></i>
+              <span>${escapeHtml(cat.name)}</span>
+            </div>
+            <i id="arrow-${index}" class="fa-solid fa-chevron-right text-xs text-gray-400 transition-transform duration-200"></i>
+          </div>
+          <div id="sub-${index}" class="hidden bg-gray-50 py-1 pl-8 pr-2 space-y-1">
+            ${cat.subcategories.map(sub => {
+              const target = sub.startsWith('Всичко от') ? cat.name : sub;
+              return `
+                <a href="javascript:void(0)" onclick="filterByCategory('${escapeHtml(target)}'); closeCategoryDropdown();" class="block py-1.5 px-2 text-xs text-gray-600 hover:text-emagBlue hover:bg-gray-100 rounded transition font-medium">
+                  ${escapeHtml(sub)}
+                </a>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    } else {
+      html += `
+        <div class="border-b border-gray-50 last:border-b-0">
+          <a href="javascript:void(0)" onclick="filterByCategory('${escapeHtml(cat.name)}'); closeCategoryDropdown();" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-gray-100 transition text-gray-800 font-medium">
+            <i class="fa-solid ${cat.icon} text-gray-400 w-5"></i>
+            <span>${escapeHtml(cat.name)}</span>
+          </a>
+        </div>
+      `;
+    }
+  });
+
+  container.innerHTML = html;
+}
+
+function toggleSubmenu(event, subId) {
+  event.stopPropagation();
+  const submenu = document.getElementById(subId);
+  const arrowIndex = subId.split('-')[1];
+  const arrow = document.getElementById('arrow-' + arrowIndex);
+  if (!submenu) return;
+
+  const isHidden = submenu.classList.contains('hidden');
+  submenu.classList.toggle('hidden', !isHidden);
+  if (arrow) {
+    arrow.classList.toggle('fa-chevron-right', !isHidden);
+    arrow.classList.toggle('fa-chevron-down', isHidden);
+  }
+}
+
+function toggleCategoryDropdown(event) {
+  event.stopPropagation();
+  document.getElementById('categoryDropdownMenu').classList.toggle('hidden');
+}
+
+function closeCategoryDropdown() {
+  document.getElementById('categoryDropdownMenu').classList.add('hidden');
+}
+
+window.addEventListener('click', (e) => {
+  const menu = document.getElementById('categoryDropdownMenu');
+  const btn = document.getElementById('categoryDropdownBtn');
+  if (menu && btn && !menu.contains(e.target) && !btn.contains(e.target)) {
+    menu.classList.add('hidden');
+  }
+});
+
+/* --------------------------------------------------------------------------
+   Филтри, търсене, сортиране и странициране
+   -------------------------------------------------------------------------- */
+
+function getAvailableShipments() {
+  return [...new Set(
+    products.map(p => (p.shipment || '').trim()).filter(Boolean)
+  )].sort((a, b) => a.localeCompare(b, 'bg', { numeric: true }));
+}
+
+function populateCatalogShipmentFilter() {
+  const select = document.getElementById('catalogShipmentFilter');
+  if (!select) return;
+  const shipments = getAvailableShipments();
+  const prev = select.value || 'Всички';
+  select.innerHTML = '<option value="Всички">Всички</option>' +
+    shipments.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  select.value = shipments.includes(prev) ? prev : 'Всички';
+  currentShipmentFilter = select.value;
+}
+
+function filterByShipmentCatalog(value) {
+  currentShipmentFilter = value;
+  currentPage = 1;
+  applyFiltersAndRender();
+}
+
+function isSizeEligibleCategory(categoryName) {
+  if (!categoryName) return false;
+  return sizeEligibleCategories.includes(categoryName.toString().trim().toLowerCase());
+}
+
+function populateCatalogSizeFilter(baseList) {
+  const wrapper = document.getElementById('catalogSizeFilterWrapper');
+  const select = document.getElementById('catalogSizeFilter');
+  if (!wrapper || !select) return;
+
+  const showSizeFilter = !currentSearchQuery && (currentCategoryFilter === 'Облекло' || isSizeEligibleCategory(currentCategoryFilter));
+  if (!showSizeFilter) {
+    wrapper.classList.add('hidden');
+    currentSizeFilter = 'Всички';
+    return;
+  }
+
+  const sizes = [...new Set(baseList.map(p => (p.size || '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'bg', { numeric: true }));
+
+  const prev = select.value || 'Всички';
+  select.innerHTML = '<option value="Всички">Всички</option>' +
+    sizes.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  select.value = sizes.includes(prev) ? prev : 'Всички';
+  currentSizeFilter = select.value;
+
+  wrapper.classList.toggle('hidden', sizes.length === 0);
+  if (sizes.length === 0) currentSizeFilter = 'Всички';
+}
+
+function filterBySizeCatalog(value) {
+  currentSizeFilter = value;
+  currentPage = 1;
+  applyFiltersAndRender();
+}
+
+function toggleOnlyAvailable(checked) {
+  onlyAvailable = checked;
+  currentPage = 1;
+  applyFiltersAndRender();
+}
+
+function filterByCategory(categoryName) {
+  currentCategoryFilter = categoryName;
+  currentSearchQuery = '';
+  syncSearchInputs('');
+  currentPage = 1;
+  applyFiltersAndRender();
+  switchView('catalog');
+}
+
+function handleSearch(query) {
+  currentSearchQuery = query.toLowerCase().trim();
+  syncSearchInputs(query);
+  currentPage = 1;
+  applyFiltersAndRender();
+  if (currentSearchQuery !== '') {
+    switchView('catalog');
+  }
+}
+
+function clearSearch() {
+  currentSearchQuery = '';
+  syncSearchInputs('');
+  currentPage = 1;
+  applyFiltersAndRender();
+}
+
+function syncSearchInputs(val) {
+  const desktop = document.getElementById('searchInputDesktop');
+  const mobile = document.getElementById('searchInputMobile');
+  const clearD = document.getElementById('clearSearchDesktopBtn');
+  const clearM = document.getElementById('clearSearchMobileBtn');
+  if (desktop && desktop.value !== val) desktop.value = val;
+  if (mobile && mobile.value !== val) mobile.value = val;
+  if (clearD) clearD.classList.toggle('hidden', !val);
+  if (clearM) clearM.classList.toggle('hidden', !val);
+}
+
+function resetAllFilters() {
+  currentCategoryFilter = 'Всички';
+  currentSearchQuery = '';
+  currentShipmentFilter = 'Всички';
+  currentSizeFilter = 'Всички';
+  onlyAvailable = false;
+  currentSort = 'default';
+  syncSearchInputs('');
+
+  const availToggle = document.getElementById('onlyAvailableToggle');
+  if (availToggle) availToggle.checked = false;
+  const sortSelect = document.getElementById('sortSelect');
+  if (sortSelect) sortSelect.value = 'default';
+  const shipSelect = document.getElementById('catalogShipmentFilter');
+  if (shipSelect) shipSelect.value = 'Всички';
+
+  currentPage = 1;
+  applyFiltersAndRender();
+}
+
+function applyFiltersAndRender() {
+  let list = [...products];
+  const titleElem = document.getElementById('catalogTitle');
+
+  if (currentSearchQuery) {
+    list = list.filter(p =>
+      (p.title && p.title.toLowerCase().includes(currentSearchQuery)) ||
+      (p.description && p.description.toLowerCase().includes(currentSearchQuery)) ||
+      (p.details && p.details.toLowerCase().includes(currentSearchQuery)) ||
+      (p.category && p.category.toLowerCase().includes(currentSearchQuery)) ||
+      (isAdminLoggedIn && p.itemNumber && p.itemNumber.toLowerCase().includes(currentSearchQuery))
+    );
+    if (titleElem) titleElem.textContent = `Търсене: "${currentSearchQuery}"`;
+  } else if (currentCategoryFilter === 'Всички') {
+    if (titleElem) titleElem.textContent = 'Всички продукти';
+  } else if (currentCategoryFilter === 'Облекло') {
+    list = list.filter(p => p.category && clothingSubcategories.includes(p.category.trim().toLowerCase()));
+    if (titleElem) titleElem.textContent = 'Категория: Облекло';
+  } else {
+    const target = currentCategoryFilter.trim().toLowerCase();
+    list = list.filter(p => p.category && p.category.trim().toLowerCase() === target);
+    if (titleElem) titleElem.textContent = `Категория: ${currentCategoryFilter}`;
+  }
+
+  if (currentShipmentFilter && currentShipmentFilter !== 'Всички') {
+    list = list.filter(p => (p.shipment || '').trim() === currentShipmentFilter);
+  }
+
+  populateCatalogSizeFilter(list);
+  if (currentSizeFilter && currentSizeFilter !== 'Всички') {
+    list = list.filter(p => (p.size || '').trim() === currentSizeFilter);
+  }
+
+  if (onlyAvailable) {
+    list = list.filter(p => getStockStatus(p) === 'наличен');
+  }
+
+  baseFilteredProducts = [...list];
+  renderCategoryChips();
+  sortProducts(currentSort);
+}
+
+function renderCategoryChips() {
+  const container = document.getElementById('catalogCategoryChips');
+  if (!container) return;
+
+  const chipNames = ['Всички', ...categoriesStructure.map(c => c.name)];
+  container.innerHTML = chipNames.map(name => {
+    const active = !currentSearchQuery && currentCategoryFilter === name;
+    return `
+      <button onclick="filterByCategory('${escapeHtml(name)}')" class="flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${
+        active
+          ? 'bg-emagBlue text-white border-emagBlue shadow-sm'
+          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'
+      }">
+        ${escapeHtml(name)}
+      </button>
+    `;
+  }).join('');
+}
+
+function sortProducts(sortType) {
+  currentSort = sortType;
+  let sorted = [...baseFilteredProducts];
+
+  if (sortType === 'newest') {
+    sorted.sort((a, b) => (Number(b.id) || 0) - (Number(a.id) || 0));
+  } else if (sortType === 'price-asc') {
+    sorted.sort((a, b) => getActivePrice(a) - getActivePrice(b));
+  } else if (sortType === 'price-desc') {
+    sorted.sort((a, b) => getActivePrice(b) - getActivePrice(a));
+  } else if (sortType === 'discount') {
+    sorted.sort((a, b) => getDiscountPercent(b) - getDiscountPercent(a));
+  }
+
+  // Приоритетни напред, изчерпани най-отзад (стабилно сортиране)
+  sorted.sort((a, b) => {
+    const aSold = getStockStatus(a) === 'продаден' ? 1 : 0;
+    const bSold = getStockStatus(b) === 'продаден' ? 1 : 0;
+    if (aSold !== bSold) return aSold - bSold;
+
+    const aPrio = a.priority ? 1 : 0;
+    const bPrio = b.priority ? 1 : 0;
+    return bPrio - aPrio;
+  });
+
+  currentFilteredProducts = sorted;
+  renderCatalog();
+}
+
+/* --------------------------------------------------------------------------
+   Рендериране на каталога и картите
+   -------------------------------------------------------------------------- */
+
+function renderProductCardHtml(p) {
+  const activePrice = getActivePrice(p);
+  const regularPrice = Number(p.regularPrice) || 0;
+  const discountPercent = getDiscountPercent(p);
+  const hasDiscount = discountPercent > 0;
+  const status = getStockStatus(p);
+  const isSoldOut = status === 'продаден';
+  const mainImage = p.images && p.images[0] ? p.images[0] : '';
+  const displayImg = getImageUrl(mainImage);
+
+  return `
+    <div onclick="openProductModal(${p.id})" class="product-card bg-white rounded-2xl shadow-sm p-3 sm:p-4 flex flex-col justify-between relative border border-gray-100 group cursor-pointer">
+      <!-- Горни баджове -->
+      <div class="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 pointer-events-none">
+        ${p.priority && isAdminLoggedIn ? `<span class="bg-amber-400 text-white text-[10px] font-black px-2 py-0.5 rounded-md flex items-center gap-1 shadow-sm"><i class="fa-solid fa-star"></i> Приоритетен</span>` : ''}
+        ${hasDiscount ? `<span class="bg-emagOrange text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-md shadow-sm">-${discountPercent}%</span>` : ''}
+        ${isSoldOut
+          ? `<span class="bg-gray-800/90 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md">Изчерпан</span>`
+          : `<span class="bg-emerald-600 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md">Наличен</span>`
+        }
+      </div>
+
+      <!-- Бързи бутони горе вдясно -->
+      <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1">
+        ${isAdminLoggedIn ? `
+          <button onclick="event.stopPropagation(); toggleProductPriority(${p.id})" title="${p.priority ? 'Премахни приоритет' : 'Отбележи приоритетен'}" class="${p.priority ? 'bg-amber-400 hover:bg-amber-500' : 'bg-gray-500 hover:bg-gray-600'} text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition">
+            <i class="fa-solid fa-star"></i>
+          </button>
+          <button onclick="event.stopPropagation(); openEditProductFormDirect(${p.id})" title="Редактирай" class="bg-blue-600 hover:bg-blue-700 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition">
+            <i class="fa-solid fa-pen"></i>
+          </button>
+        ` : ''}
+        <button onclick="event.stopPropagation(); copyProductLink(${p.id}, this)" title="Копирай директен линк" class="bg-white/95 hover:bg-emagBlue hover:text-white text-gray-600 w-7 h-7 rounded-full flex items-center justify-center text-xs shadow border border-gray-200 transition">
+          <i class="fa-solid fa-link"></i>
+        </button>
+      </div>
+
+      <!-- Снимка -->
+      <div class="relative w-full h-40 sm:h-48 mb-3 overflow-hidden rounded-xl flex items-center justify-center bg-slate-50">
+        <img src="${escapeHtml(displayImg)}" alt="${escapeHtml(p.title)}" loading="lazy" onerror="this.src='https://via.placeholder.com/400x400?text=%D0%91%D0%B5%D0%B7+%D1%81%D0%BD%D0%B8%D0%BC%D0%BA%D0%B0'" class="object-cover h-full w-full group-hover:scale-105 transition duration-300 ${isSoldOut ? 'grayscale opacity-60' : ''}">
+        ${isAdminLoggedIn && (p.shipment || p.itemNumber) ? `
+          <div class="absolute bottom-2 left-2 right-2 flex justify-center pointer-events-none">
+            <div class="bg-black/75 text-white text-[10px] px-2 py-1 rounded-lg text-center backdrop-blur-sm">
+              ${p.shipment ? `<span>Пратка: <b>${escapeHtml(p.shipment)}</b></span>` : ''}
+              ${p.shipment && p.itemNumber ? ' • ' : ''}
+              ${p.itemNumber ? `<span>№: <b>${escapeHtml(p.itemNumber)}</b></span>` : ''}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Информация -->
+      <div class="space-y-1.5 mb-3 flex-grow ${isSoldOut ? 'opacity-65' : ''}">
+        <div class="flex items-center justify-between gap-1 text-[10px] sm:text-xs text-gray-500">
+          <span class="truncate font-medium text-emagBlue">${escapeHtml(p.category || '')}</span>
+          ${p.size ? `<span class="bg-slate-100 text-gray-700 px-1.5 py-0.5 rounded font-semibold flex-shrink-0">Размер: ${escapeHtml(p.size)}</span>` : ''}
+        </div>
+        <h3 class="font-bold text-gray-900 text-xs sm:text-sm line-clamp-2 leading-snug">${escapeHtml(p.title)}</h3>
+        ${p.description ? `<p class="text-[11px] text-gray-500 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
+      </div>
+
+      <!-- Цена и действие -->
+      <div class="border-t border-gray-100 pt-2.5 mt-auto flex items-end justify-between gap-2">
+        <div class="${isSoldOut ? 'opacity-60' : ''}">
+          ${hasDiscount ? `<div class="text-[10px] sm:text-xs text-gray-400 line-through">${regularPrice.toFixed(2)} €</div>` : '<div class="h-3.5"></div>'}
+          <div class="text-base sm:text-xl font-black text-gray-900">${activePrice.toFixed(2)} €</div>
+        </div>
+        ${isSoldOut ? `
+          <span class="text-[11px] font-bold text-gray-400 px-2.5 py-1.5 bg-gray-100 rounded-xl">Продаден</span>
+        ` : `
+          <button onclick="event.stopPropagation(); addToCart(${p.id})" title="Добави в количката" class="bg-emagBlue hover:bg-blue-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-cart-plus"></i>
+            <span class="hidden sm:inline">Купи</span>
+          </button>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function renderCatalog() {
+  const grid = document.getElementById('productsGrid');
+  const countElem = document.getElementById('catalogCount');
+  if (!grid) return;
+
+  if (countElem) {
+    countElem.textContent = `Показани ${currentFilteredProducts.length} артикула`;
+  }
+
+  const startIndex = (currentPage - 1) * SHOP_CONFIG.itemsPerPage;
+  const paginatedItems = currentFilteredProducts.slice(startIndex, startIndex + SHOP_CONFIG.itemsPerPage);
+
+  if (paginatedItems.length === 0) {
+    grid.innerHTML = `
+      <div class="col-span-full bg-white rounded-2xl border border-gray-100 p-10 text-center space-y-3">
+        <i class="fa-solid fa-box-open text-4xl text-gray-300"></i>
+        <p class="text-gray-600 font-semibold">Няма намерени продукти по тези критерии.</p>
+        <button onclick="resetAllFilters()" class="inline-flex items-center gap-1.5 bg-emagBlue text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-blue-700 transition">
+          <i class="fa-solid fa-rotate-left"></i> Изчисти филтрите
+        </button>
+      </div>
+    `;
+    const paginationContainer = document.getElementById('paginationContainer');
+    if (paginationContainer) paginationContainer.innerHTML = '';
+    return;
+  }
+
+  grid.innerHTML = paginatedItems.map(renderProductCardHtml).join('');
+  renderPagination();
+}
+
+function renderPagination() {
+  const container = document.getElementById('paginationContainer');
+  if (!container) return;
+  const totalPages = Math.ceil(currentFilteredProducts.length / SHOP_CONFIG.itemsPerPage);
+
+  if (totalPages <= 1) {
+    container.innerHTML = '';
+    return;
+  }
+
+  let html = '';
+  for (let i = 1; i <= totalPages; i++) {
+    html += `
+      <button onclick="changePage(${i})" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+        i === currentPage
+          ? 'bg-emagBlue text-white shadow-sm'
+          : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'
+      }">
+        ${i}
+      </button>
+    `;
+  }
+  container.innerHTML = html;
+}
+
+function changePage(page) {
+  currentPage = page;
+  renderCatalog();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* --------------------------------------------------------------------------
+   Модал на продукт и Lightbox
+   -------------------------------------------------------------------------- */
+
+function openProductModal(productId, updateUrl = true) {
+  const product = products.find(p => p.id === productId);
+  if (!product) return;
+
+  const modalContent = document.getElementById('modalContent');
+  const activePrice = getActivePrice(product);
+  const regularPrice = Number(product.regularPrice) || 0;
+  const discountPercent = getDiscountPercent(product);
+  const hasDiscount = discountPercent > 0;
+  const savings = hasDiscount ? (regularPrice - activePrice).toFixed(2) : null;
+  const status = getStockStatus(product);
+  const isSold = status === 'продаден';
+  const rawImages = (product.images && product.images.length > 0) ? product.images : [''];
+  const proxyImages = rawImages.map(getImageUrl);
+  const productUrl = getProductUrl(product.id);
+  const shareText = encodeURIComponent(`${product.title} (${activePrice.toFixed(2)} €) — ${productUrl}`);
+
+  const similarProducts = products
+    .filter(p => p.category === product.category && p.id !== product.id)
+    .slice(0, 4);
+
+  const thumbnailsHTML = proxyImages.map((proxyImg, idx) => `
+    <img src="${escapeHtml(proxyImg)}" onclick="selectModalImage(${idx})" data-thumb-idx="${idx}" class="modal-thumb w-16 h-16 object-cover rounded-xl cursor-pointer border-2 ${idx === 0 ? 'border-emagBlue' : 'border-gray-200'} hover:border-emagBlue transition flex-shrink-0">
+  `).join('');
+
+  let descriptionHTML = '';
+  if (product.description) {
+    descriptionHTML += `<div class="text-sm text-gray-700 mt-3 leading-relaxed">${escapeHtml(product.description)}</div>`;
+  }
+  if (product.details && product.details.trim() !== '') {
+    descriptionHTML += `
+      <div class="mt-4 pt-3 border-t border-gray-200">
+        <h4 class="font-bold text-gray-900 text-sm mb-1.5">Подробно описание:</h4>
+        <p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">${escapeHtml(product.details)}</p>
+      </div>
+    `;
+  }
+  if (!descriptionHTML) {
+    descriptionHTML = '<div class="text-sm text-gray-400 mt-3 italic">Няма въведено описание.</div>';
+  }
+
+  const similarHTML = similarProducts.length > 0 ? `
+    <div class="mt-4 pt-6 border-t border-gray-200 w-full">
+      <h4 class="font-bold text-gray-900 text-base mb-3">Сходни артикули</h4>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        ${similarProducts.map(sim => {
+          const simImg = sim.images && sim.images[0] ? sim.images[0] : '';
+          return `
+            <div onclick="openProductModal(${sim.id})" class="bg-slate-50 p-2.5 rounded-xl border border-gray-100 hover:shadow-md transition cursor-pointer flex flex-col justify-between">
+              <img src="${escapeHtml(getImageUrl(simImg))}" class="w-full h-24 object-cover rounded-lg mb-2">
+              <div class="text-xs font-semibold text-gray-800 line-clamp-1">${escapeHtml(sim.title)}</div>
+              <div class="text-xs font-black text-emagOrange mt-1">${getActivePrice(sim).toFixed(2)} €</div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  ` : '';
+
+  lightboxImages = proxyImages;
+  lightboxIndex = 0;
+
+  modalContent.innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+      <!-- Галерия -->
+      <div class="space-y-3">
+        <div class="relative h-72 sm:h-80 bg-slate-50 rounded-2xl overflow-hidden flex items-center justify-center border border-gray-200 cursor-zoom-in" onclick="openLightbox(lightboxIndex)">
+          <img id="mainModalImg" src="${escapeHtml(proxyImages[0])}" alt="${escapeHtml(product.title)}" class="object-contain h-full w-full p-2 ${isSold ? 'grayscale opacity-60' : ''}">
+          ${hasDiscount ? `<span class="absolute top-3 left-3 bg-emagOrange text-white text-xs font-black px-2.5 py-1 rounded-lg shadow">-${discountPercent}%</span>` : ''}
+          ${isAdminLoggedIn && (product.shipment || product.itemNumber) ? `
+            <div class="absolute bottom-3 left-3 bg-black/75 text-white text-xs px-3 py-1.5 rounded-lg backdrop-blur-sm">
+              ${product.shipment ? `<span>Пратка: <b>${escapeHtml(product.shipment)}</b></span>` : ''}
+              ${product.shipment && product.itemNumber ? ' • ' : ''}
+              ${product.itemNumber ? `<span>№: <b>${escapeHtml(product.itemNumber)}</b></span>` : ''}
+            </div>
+          ` : ''}
+        </div>
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          ${thumbnailsHTML}
+        </div>
+      </div>
+
+      <!-- Детайли и действия -->
+      <div class="flex flex-col justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs bg-blue-50 text-emagBlue px-3 py-1 rounded-full font-bold">${escapeHtml(product.category)}</span>
+            <span class="text-xs px-3 py-1 rounded-full font-bold ${isSold ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}">
+              ${isSold ? 'Изчерпан' : 'Наличен'}
+            </span>
+          </div>
+
+          <h2 class="text-xl sm:text-2xl font-black text-gray-900 mt-3 leading-snug">${escapeHtml(product.title)}</h2>
+          ${product.size ? `<div class="text-sm text-gray-600 mt-1.5">Размер: <span class="font-bold text-gray-900">${escapeHtml(product.size)}</span></div>` : ''}
+
+          ${descriptionHTML}
+        </div>
+
+        <div class="space-y-3 pt-2">
+          <!-- Ценова кутия -->
+          <div class="bg-slate-50 p-4 rounded-2xl border border-gray-200 flex flex-wrap items-center justify-between gap-3">
+            <div class="min-w-0">
+              ${hasDiscount ? `<div class="text-xs text-gray-400 line-through whitespace-nowrap">${regularPrice.toFixed(2)} €</div>` : ''}
+              <div class="text-2xl sm:text-3xl font-black text-gray-900 whitespace-nowrap">${activePrice.toFixed(2)} €</div>
+              ${savings ? `<div class="text-xs font-bold text-emerald-600">Спестявате ${savings} €</div>` : ''}
+            </div>
+
+            ${!isSold ? `
+              <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                <button onclick="addToCart(${product.id})" class="flex-1 sm:flex-initial bg-emagBlue hover:bg-blue-700 text-white px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <i class="fa-solid fa-cart-plus"></i> В количката
+                </button>
+                <button onclick="quickOrderProduct(${product.id})" class="flex-1 sm:flex-initial bg-emagOrange hover:bg-orange-600 text-white px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <i class="fa-solid fa-bolt"></i> Поръчай
+                </button>
+              </div>
+            ` : `
+              <span class="px-4 py-2 rounded-xl bg-gray-200 text-gray-600 text-xs font-bold">Артикулът е продаден</span>
+            `}
+          </div>
+
+          <!-- Панел за копиране на линк и споделяне -->
+          <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3 space-y-2">
+            <div class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
+              <i class="fa-solid fa-share-nodes text-emagBlue"></i> Изпрати този артикул на приятел:
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="copyProductLink(${product.id}, this)" data-label="true" class="flex-1 min-w-[140px] bg-white hover:bg-emagBlue hover:text-white text-gray-800 border border-blue-200 px-3 py-2 rounded-xl text-xs font-bold transition inline-flex items-center justify-center gap-1.5 shadow-sm">
+                <i class="fa-regular fa-copy"></i> <span>Копирай линк</span>
+              </button>
+              <button onclick="shareProductNative(${product.id})" class="bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 px-3 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-arrow-up-from-bracket"></i> Сподели
+              </button>
+              <a href="viber://forward?text=${shareText}" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5">
+                <i class="fa-brands fa-viber"></i> Viber
+              </a>
+              <a href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5">
+                <i class="fa-brands fa-whatsapp"></i> WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    ${similarHTML}
+  `;
+
+  document.getElementById('productModal').classList.remove('hidden');
+  document.title = `${product.title} — ${SHOP_CONFIG.brandName}`;
+
+  if (updateUrl) {
+    updateUrlForProduct(productId, true);
+  }
+}
+
+function selectModalImage(index) {
+  if (!lightboxImages[index]) return;
+  lightboxIndex = index;
+  const mainImg = document.getElementById('mainModalImg');
+  if (mainImg) mainImg.src = lightboxImages[index];
+
+  document.querySelectorAll('.modal-thumb').forEach((el, i) => {
+    el.classList.toggle('border-emagBlue', i === index);
+    el.classList.toggle('border-gray-200', i !== index);
+  });
+}
+
+function closeProductModal() {
+  document.getElementById('productModal').classList.add('hidden');
+  clearProductFromUrl();
+}
+
+function openLightbox(index = 0) {
+  if (!lightboxImages.length) return;
+  lightboxIndex = index;
+  const img = document.getElementById('lightboxImg');
+  img.src = lightboxImages[lightboxIndex];
+
+  const hasMultiple = lightboxImages.length > 1;
+  document.getElementById('lightboxPrevBtn').classList.toggle('hidden', !hasMultiple);
+  document.getElementById('lightboxNextBtn').classList.toggle('hidden', !hasMultiple);
+  document.getElementById('lightboxModal').classList.remove('hidden');
+}
+
+function stepLightbox(delta) {
+  if (lightboxImages.length <= 1) return;
+  lightboxIndex = (lightboxIndex + delta + lightboxImages.length) % lightboxImages.length;
+  document.getElementById('lightboxImg').src = lightboxImages[lightboxIndex];
+}
+
+function closeLightbox() {
+  document.getElementById('lightboxModal').classList.add('hidden');
+}
+
+/* --------------------------------------------------------------------------
+   Количка и Поръчка
+   -------------------------------------------------------------------------- */
+
+function loadCart() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.cart);
+    cart = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(cart)) cart = [];
+  } catch (_) {
+    cart = [];
+  }
+  updateCartUI();
+}
+
+function saveCart() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.cart, JSON.stringify(cart));
+  } catch (_) {
+    // игнорираме при забранен storage
+  }
+  updateCartUI();
+}
+
+function addToCart(productId) {
+  const product = products.find(p => p.id === productId);
+  if (!product) return;
+  if (getStockStatus(product) === 'продаден') {
+    showToast('Този артикул вече е изчерпан.', 'warning');
+    return;
+  }
+
+  const existing = cart.find(item => item.id === productId);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    cart.push({ id: productId, qty: 1 });
+  }
+  saveCart();
+  showToast(`Добавено в количката: ${product.title}`, 'success');
+}
+
+function updateCartQty(productId, delta) {
+  const item = cart.find(i => i.id === productId);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) {
+    cart = cart.filter(i => i.id !== productId);
+  }
+  saveCart();
+}
+
+function removeFromCart(productId) {
+  cart = cart.filter(i => i.id !== productId);
+  saveCart();
+}
+
+function clearCart() {
+  cart = [];
+  saveCart();
+}
+
+function getCartDetailedItems() {
+  return cart
+    .map(entry => {
+      const product = products.find(p => p.id === entry.id);
+      if (!product) return null;
+      return { product, qty: entry.qty };
+    })
+    .filter(Boolean);
+}
+
+function updateCartUI() {
+  const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+  const badge = document.getElementById('cartCountBadge');
+  if (badge) badge.textContent = String(totalQty);
+
+  const container = document.getElementById('cartItemsContainer');
+  const footer = document.getElementById('cartFooter');
+  if (!container || !footer) return;
+
+  const items = getCartDetailedItems();
+  if (items.length === 0) {
+    footer.classList.add('hidden');
+    container.innerHTML = `
+      <div class="h-full flex flex-col items-center justify-center text-center py-12 text-gray-400 space-y-3">
+        <i class="fa-solid fa-cart-shopping text-5xl text-gray-200"></i>
+        <p class="text-sm font-semibold text-gray-600">Количката е празна</p>
+        <p class="text-xs text-gray-400 max-w-xs">Разгледайте каталога и добавете артикулите, които ви харесват.</p>
+      </div>
+    `;
+    return;
+  }
+
+  let total = 0;
+  let totalSavings = 0;
+
+  container.innerHTML = items.map(({ product, qty }) => {
+    const active = getActivePrice(product);
+    const regular = Number(product.regularPrice) || active;
+    total += active * qty;
+    if (regular > active) {
+      totalSavings += (regular - active) * qty;
+    }
+    const img = product.images && product.images[0] ? getImageUrl(product.images[0]) : '';
+
+    return `
+      <div class="flex gap-3 bg-white border border-gray-100 p-3 rounded-xl shadow-sm">
+        <img src="${escapeHtml(img)}" onclick="closeCartDrawer(); openProductModal(${product.id})" class="w-16 h-16 object-cover rounded-lg cursor-pointer bg-slate-50 flex-shrink-0">
+        <div class="flex-1 min-w-0">
+          <h4 onclick="closeCartDrawer(); openProductModal(${product.id})" class="text-xs font-bold text-gray-900 line-clamp-2 cursor-pointer hover:text-emagBlue">${escapeHtml(product.title)}</h4>
+          <div class="text-xs font-black text-emagOrange mt-1">${active.toFixed(2)} €</div>
+          <div class="flex items-center justify-between mt-2">
+            <div class="inline-flex items-center border rounded-lg bg-slate-50">
+              <button onclick="updateCartQty(${product.id}, -1)" class="px-2 py-0.5 text-xs font-bold hover:bg-gray-200 rounded-l-lg">-</button>
+              <span class="px-2.5 text-xs font-bold">${qty}</span>
+              <button onclick="updateCartQty(${product.id}, 1)" class="px-2 py-0.5 text-xs font-bold hover:bg-gray-200 rounded-r-lg">+</button>
+            </div>
+            <button onclick="removeFromCart(${product.id})" class="text-xs text-red-500 hover:text-red-700 p-1" title="Премахни">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('cartTotalValue').textContent = `${total.toFixed(2)} €`;
+  document.getElementById('cartSavingsValue').textContent = `${totalSavings.toFixed(2)} €`;
+  footer.classList.remove('hidden');
+}
+
+function openCartDrawer() {
+  updateCartUI();
+  document.getElementById('cartDrawer').classList.remove('hidden');
+}
+
+function closeCartDrawer() {
+  document.getElementById('cartDrawer').classList.add('hidden');
+}
+
+function quickOrderProduct(productId) {
+  quickOrderProductId = productId;
+  closeProductModal();
+  openCheckoutModal(true);
+}
+
+function openCheckoutModal(isQuickOrder = false) {
+  if (!isQuickOrder) {
+    quickOrderProductId = null;
+  }
+  closeCartDrawer();
+
+  const orderItems = getActiveOrderItems();
+  if (orderItems.length === 0) {
+    showToast('Няма избрани артикули за поръчка.', 'warning');
+    return;
+  }
+
+  let total = 0;
+  const summaryEl = document.getElementById('checkoutSummaryItems');
+  summaryEl.innerHTML = orderItems.map(({ product, qty }) => {
+    const linePrice = getActivePrice(product) * qty;
+    total += linePrice;
+    return `
+      <div class="flex items-center justify-between gap-2">
+        <span class="truncate font-semibold text-gray-800">${qty} × ${escapeHtml(product.title)}</span>
+        <span class="font-bold text-gray-900 flex-shrink-0">${linePrice.toFixed(2)} €</span>
+      </div>
+    `;
+  }).join('') + `
+    <div class="border-t pt-2 mt-2 flex justify-between font-black text-sm text-gray-900">
+      <span>Обща сума:</span>
+      <span>${total.toFixed(2)} €</span>
+    </div>
+  `;
+
+  document.getElementById('checkoutResult').classList.add('hidden');
+  document.getElementById('checkoutModal').classList.remove('hidden');
+}
+
+function closeCheckoutModal() {
+  document.getElementById('checkoutModal').classList.add('hidden');
+}
+
+function getActiveOrderItems() {
+  if (quickOrderProductId !== null) {
+    const p = products.find(item => item.id === quickOrderProductId);
+    return p ? [{ product: p, qty: 1 }] : [];
+  }
+  return getCartDetailedItems();
+}
+
+function handleCheckoutSubmit(e) {
+  e.preventDefault();
+  const orderItems = getActiveOrderItems();
+  if (orderItems.length === 0) return;
+
+  const name = document.getElementById('orderName').value.trim();
+  const phone = document.getElementById('orderPhone').value.trim();
+  const city = document.getElementById('orderCity').value.trim();
+  const courier = document.getElementById('orderCourier').value;
+  const address = document.getElementById('orderAddress').value.trim();
+  const note = document.getElementById('orderNote').value.trim();
+
+  let total = 0;
+  const lines = orderItems.map(({ product, qty }, idx) => {
+    const unit = getActivePrice(product);
+    total += unit * qty;
+    const itemCode = product.itemNumber ? ` [№ ${product.itemNumber}]` : '';
+    return `${idx + 1}. ${product.title}${itemCode} — ${qty} бр. × ${unit.toFixed(2)} €\n   Линк: ${getProductUrl(product.id)}`;
+  });
+
+  const message = [
+    `НОВА ПОРЪЧКА — ${SHOP_CONFIG.brandName}`,
+    '--------------------------------',
+    ...lines,
+    '--------------------------------',
+    `ОБЩО: ${total.toFixed(2)} €`,
+    '',
+    `Клиент: ${name}`,
+    `Телефон: ${phone}`,
+    `Град: ${city}`,
+    `Доставка: ${courier}`,
+    `Адрес / Офис: ${address}`,
+    note ? `Бележка: ${note}` : ''
+  ].filter(Boolean).join('\n');
+
+  document.getElementById('generatedOrderText').value = message;
+  const encoded = encodeURIComponent(message);
+
+  document.getElementById('orderViberBtn').href = `viber://forward?text=${encoded}`;
+  const cleanPhone = SHOP_CONFIG.phone.replace(/[^\d]/g, '');
+  document.getElementById('orderWhatsappBtn').href = cleanPhone
+    ? `https://wa.me/${cleanPhone}?text=${encoded}`
+    : `https://wa.me/?text=${encoded}`;
+  const mailSubject = encodeURIComponent(`Поръчка от ${name} (${SHOP_CONFIG.brandName})`);
+  document.getElementById('orderEmailBtn').href = `mailto:${SHOP_CONFIG.email}?subject=${mailSubject}&body=${encoded}`;
+
+  document.getElementById('checkoutResult').classList.remove('hidden');
+  showToast('Поръчката е готова за изпращане!', 'success');
+}
+
+async function copyOrderText() {
+  const txt = document.getElementById('generatedOrderText').value;
+  const ok = await copyToClipboard(txt);
+  if (ok) {
+    showToast('Текстът на поръчката е копиран!', 'success');
+  }
+}
