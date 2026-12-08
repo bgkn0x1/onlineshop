@@ -6,7 +6,7 @@
 const SHOP_CONFIG = {
   brandName: 'Твоят Шанс',
   defaultTitle: 'Твоят Шанс — Онлайн витрина',
-  orderEmail: 'onlineshop0000@abv.bg',
+  orderEmail: 'onlineshop0001@abv.bg',
   itemsPerPage: 16
 };
 
