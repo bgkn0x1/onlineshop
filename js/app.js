@@ -7,6 +7,7 @@ const SHOP_CONFIG = {
   brandName: 'Твоят Шанс',
   defaultTitle: 'Твоят Шанс — Онлайн витрина',
   orderEmail: 'onlineshop0001@abv.bg',
+  discordWebhookUrl: 'https://discord.com/api/webhooks/1579918504864387274/lPYcm8Ra5aLQzxkuWHX-EKsWY_B0Squh4OkGt2vqGi4U4FlvUBaYCkmTwhYEIqkp8DeD',
   itemsPerPage: 16
 };
 
@@ -1383,17 +1384,17 @@ async function handleCheckoutSubmit(e) {
   const summaryText = buildOrderSummaryText(orderRecord, orderLink);
   document.getElementById('generatedOrderText').value = summaryText;
 
-  // Изпращаме поръчката директно на имейла чрез FormSubmit
-  const emailSent = await sendOrderByEmail(orderRecord, orderLink, summaryText);
+  // Изпращаме поръчката директно в Discord
+  const discordSent = await sendOrderToDiscord(orderRecord, orderLink);
 
   const statusBox = document.getElementById('checkoutEmailStatus');
   if (statusBox) {
-    if (emailSent) {
+    if (discordSent) {
       statusBox.className = 'bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold flex items-center gap-2';
       statusBox.innerHTML = '<i class="fa-solid fa-circle-check text-green-600 text-base"></i><span>Поръчката е записана и изпратена! Можете да я копирате по-долу:</span>';
     } else {
       statusBox.className = 'bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-xs font-semibold flex items-center gap-2';
-      statusBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600 text-base"></i><span>Поръчката е записана, но автоматичният имейл не можа да се изпрати. Копирайте я с бутона по-долу.</span>';
+      statusBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600 text-base"></i><span>Поръчката е записана, но не можа да се изпрати автоматично. Копирайте я с бутона по-долу.</span>';
     }
   }
 
@@ -1408,7 +1409,48 @@ async function handleCheckoutSubmit(e) {
   }
 
   document.getElementById('checkoutResult').classList.remove('hidden');
-  showToast(emailSent ? 'Поръчката е изпратена успешно!' : 'Поръчката е генерирана!', emailSent ? 'success' : 'warning');
+  showToast(discordSent ? 'Поръчката е изпратена успешно!' : 'Поръчката е генерирана!', discordSent ? 'success' : 'warning');
+}
+
+async function sendOrderToDiscord(order, orderLink) {
+  if (!SHOP_CONFIG.discordWebhookUrl) return false;
+  try {
+    const itemsText = order.items
+      .map((item, idx) => `${idx + 1}. **${item.title}** — ${item.qty} бр. × ${Number(item.price).toFixed(2)} €`)
+      .join('\n')
+      .slice(0, 1000);
+
+    const payload = {
+      username: SHOP_CONFIG.brandName,
+      content: `🛒 **Направена е нова поръчка!**`,
+      embeds: [
+        {
+          title: `Поръчка от ${order.name}`,
+          url: orderLink,
+          color: 0xff6600,
+          fields: [
+            { name: '👤 Клиент', value: order.name, inline: true },
+            { name: '📞 Телефон', value: order.phone, inline: true },
+            { name: '📍 Град', value: order.city, inline: true },
+            { name: '📦 Поръчани артикули', value: itemsText || '—', inline: false },
+            { name: '💰 Обща сума', value: `**${Number(order.total).toFixed(2)} €**`, inline: true },
+            { name: '🔗 Директен линк', value: `[Отвори поръчката в сайта](${orderLink})`, inline: true }
+          ],
+          timestamp: order.createdAt
+        }
+      ]
+    };
+
+    const response = await fetch(SHOP_CONFIG.discordWebhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    return response.ok;
+  } catch (err) {
+    console.warn('Грешка при изпращане към Discord:', err);
+    return false;
+  }
 }
 
 function buildOrderSummaryText(order, orderLink) {
