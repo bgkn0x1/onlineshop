@@ -1435,31 +1435,70 @@ async function sendOrderByEmail(order, orderLink, summaryText) {
   if (window.location.protocol === 'file:') {
     return false;
   }
+
+  const fields = {
+    _subject: `Нова поръчка от ${order.name} (${order.total.toFixed(2)} €) — ${SHOP_CONFIG.brandName}`,
+    _template: 'box',
+    _captcha: 'false',
+    'Линк към поръчката': orderLink,
+    'Поръчани артикули': order.items.map(i => `${i.qty} x ${i.title} (${Number(i.price).toFixed(2)} €)`).join(' | '),
+    'Обща сума': `${order.total.toFixed(2)} €`,
+    'Име и фамилия': order.name,
+    'Телефон': order.phone,
+    'Град': order.city,
+    'Пълен текст': summaryText
+  };
+
   try {
     const formData = new FormData();
-    formData.append('_subject', `Нова поръчка от ${order.name} (${order.total.toFixed(2)} €) — ${SHOP_CONFIG.brandName}`);
-    formData.append('_template', 'box');
-    formData.append('_captcha', 'false');
-    formData.append('Линк към поръчката', orderLink);
-    formData.append('Поръчани артикули', order.items.map(i => `${i.qty} x ${i.title} (${Number(i.price).toFixed(2)} €)`).join(' | '));
-    formData.append('Обща сума', `${order.total.toFixed(2)} €`);
-    formData.append('Име и фамилия', order.name);
-    formData.append('Телефон', order.phone);
-    formData.append('Град', order.city);
-    formData.append('Пълен текст', summaryText);
+    Object.entries(fields).forEach(([k, v]) => formData.append(k, v));
 
     const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(SHOP_CONFIG.orderEmail)}`, {
       method: 'POST',
-      headers: {
-        Accept: 'application/json'
-      },
+      headers: { Accept: 'application/json' },
       body: formData
     });
-    if (!response.ok) return false;
-    const data = await response.json().catch(() => ({}));
-    return data.success === true || data.success === 'true' || response.ok;
+    if (response.ok) {
+      const data = await response.json().catch(() => ({}));
+      if (data.success === true || data.success === 'true') {
+        return true;
+      }
+    }
   } catch (err) {
-    console.warn('Грешка при изпращане на имейл:', err);
+    console.warn('AJAX изпращането не успя, преминаване към стандартен POST:', err);
+  }
+
+  // Резервен вариант без CORS: скрита форма към скрит iframe
+  try {
+    let iframe = document.getElementById('formsubmitHiddenFrame');
+    if (!iframe) {
+      iframe = document.createElement('iframe');
+      iframe.id = 'formsubmitHiddenFrame';
+      iframe.name = 'formsubmitHiddenFrame';
+      iframe.style.display = 'none';
+      document.body.appendChild(iframe);
+    }
+
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = `https://formsubmit.co/${encodeURIComponent(SHOP_CONFIG.orderEmail)}`;
+    form.target = 'formsubmitHiddenFrame';
+    form.style.display = 'none';
+
+    Object.entries(fields).forEach(([k, v]) => {
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = k;
+      input.value = v;
+      form.appendChild(input);
+    });
+
+    document.body.appendChild(form);
+    form.submit();
+    setTimeout(() => form.remove(), 2000);
+    return true;
+  } catch (err) {
+    console.warn('Грешка при резервното изпращане:', err);
     return false;
   }
 }
