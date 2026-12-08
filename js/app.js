@@ -1436,24 +1436,24 @@ async function sendOrderByEmail(order, orderLink, summaryText) {
     return false;
   }
   try {
+    const formData = new FormData();
+    formData.append('_subject', `Нова поръчка от ${order.name} (${order.total.toFixed(2)} €) — ${SHOP_CONFIG.brandName}`);
+    formData.append('_template', 'box');
+    formData.append('_captcha', 'false');
+    formData.append('Линк към поръчката', orderLink);
+    formData.append('Поръчани артикули', order.items.map(i => `${i.qty} x ${i.title} (${Number(i.price).toFixed(2)} €)`).join(' | '));
+    formData.append('Обща сума', `${order.total.toFixed(2)} €`);
+    formData.append('Име и фамилия', order.name);
+    formData.append('Телефон', order.phone);
+    formData.append('Град', order.city);
+    formData.append('Пълен текст', summaryText);
+
     const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(SHOP_CONFIG.orderEmail)}`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
         Accept: 'application/json'
       },
-      body: JSON.stringify({
-        _subject: `Нова поръчка от ${order.name} (${order.total.toFixed(2)} €) — ${SHOP_CONFIG.brandName}`,
-        _template: 'box',
-        _captcha: 'false',
-        'Линк към поръчката': orderLink,
-        'Поръчани артикули': order.items.map(i => `${i.qty} x ${i.title} (${Number(i.price).toFixed(2)} €)`).join(' | '),
-        'Обща сума': `${order.total.toFixed(2)} €`,
-        'Име и фамилия': order.name,
-        'Телефон': order.phone,
-        'Град': order.city,
-        'Пълен текст': summaryText
-      })
+      body: formData
     });
     if (!response.ok) return false;
     const data = await response.json().catch(() => ({}));
