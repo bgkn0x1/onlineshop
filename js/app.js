@@ -1455,8 +1455,7 @@ async function sendOrderToDiscord(order, orderLink) {
 
 function buildOrderSummaryText(order, orderLink) {
   const lines = order.items.map((item, idx) => {
-    const code = item.itemNumber ? ` [№ ${item.itemNumber}]` : '';
-    return `${idx + 1}. ${item.title}${code} — ${item.qty} бр. × ${Number(item.price).toFixed(2)} €`;
+    return `${idx + 1}. ${item.title} — ${item.qty} бр. × ${Number(item.price).toFixed(2)} €`;
   });
 
   return [
