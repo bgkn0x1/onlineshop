@@ -6,21 +6,8 @@
     <title>Твоят Шанс — Онлайн витрина</title>
     <meta name="description" content="Твоят Шанс — качествени стоки на изгодни цени. Разгледайте наличните оферти, споделете с приятел или поръчайте лесно.">
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    colors: {
-                        emagBlue: '#0055ff',
-                        emagOrange: '#ff6600',
-                        emagDark: '#111827'
-                    }
-                }
-            }
-        };
-    </script>
+    <!-- Предварително компилиран Tailwind CSS (без runtime CDN) -->
+    <link rel="stylesheet" href="css/tailwind.css">
 
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -233,11 +220,12 @@
         <button onclick="closeLightbox()" class="absolute top-5 right-5 text-white bg-white/10 hover:bg-white/20 w-11 h-11 rounded-full flex items-center justify-center text-2xl transition" title="Затвори">
             <i class="fa-solid fa-xmark"></i>
         </button>
-        <button id="lightboxPrevBtn" onclick="stepLightbox(-1)" class="hidden absolute left-4 text-white bg-white/10 hover:bg-white/20 w-11 h-11 rounded-full flex items-center justify-center text-xl transition">
+        <button id="lightboxPrevBtn" onclick="event.stopPropagation(); stepLightbox(-1)" class="hidden absolute left-4 text-white bg-white/10 hover:bg-white/20 w-11 h-11 rounded-full flex items-center justify-center text-xl transition">
             <i class="fa-solid fa-chevron-left"></i>
         </button>
-        <img id="lightboxImg" src="" alt="Увеличен преглед" class="max-h-[88vh] max-w-[90vw] object-contain rounded-lg shadow-2xl">
-        <button id="lightboxNextBtn" onclick="stepLightbox(1)" class="hidden absolute right-4 text-white bg-white/10 hover:bg-white/20 w-11 h-11 rounded-full flex items-center justify-center text-xl transition">
+        <img id="lightboxImg" src="" alt="Увеличен преглед" class="max-h-[88vh] max-w-[90vw] object-contain rounded-lg shadow-2xl select-none">
+        <div id="lightboxCounter" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 bg-black/70 text-white text-xs font-bold px-3 py-1 rounded-full"></div>
+        <button id="lightboxNextBtn" onclick="event.stopPropagation(); stepLightbox(1)" class="hidden absolute right-4 text-white bg-white/10 hover:bg-white/20 w-11 h-11 rounded-full flex items-center justify-center text-xl transition">
             <i class="fa-solid fa-chevron-right"></i>
         </button>
     </div>
@@ -359,6 +347,9 @@
             </div>
 
             <div class="flex flex-wrap gap-2 pt-1">
+                <button id="orderViewMarkSoldBtn" type="button" onclick="markActiveOrderAsSold()" class="hidden flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-tag"></i> Маркирай продадени
+                </button>
                 <button type="button" onclick="copyCurrentOrderView()" class="flex-1 bg-gray-900 hover:bg-gray-800 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
                     <i class="fa-regular fa-copy"></i> Копирай поръчката
                 </button>

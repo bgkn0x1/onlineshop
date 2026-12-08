@@ -7,6 +7,9 @@ const SHOP_CONFIG = {
   brandName: 'Твоят Шанс',
   defaultTitle: 'Твоят Шанс — Онлайн витрина',
   orderEmail: 'onlineshop0001@abv.bg',
+  // След като пуснете безплатния Cloudflare Worker (scripts/cloudflare-worker.js),
+  // сложете адреса му тук и изтрийте discordWebhookUrl отдолу за пълна защита:
+  orderWebhookEndpoint: '',
   discordWebhookUrl: 'https://discord.com/api/webhooks/1579918504864387274/lPYcm8Ra5aLQzxkuWHX-EKsWY_B0Squh4OkGt2vqGi4U4FlvUBaYCkmTwhYEIqkp8DeD',
   itemsPerPage: 16
 };
@@ -330,6 +333,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   await loadProducts();
   openSharedProductIfPresent();
   openSharedOrderIfPresent();
+
+  const lbModal = document.getElementById('lightboxModal');
+  if (lbModal) {
+    attachSwipeHandler(lbModal, () => stepLightbox(1), () => stepLightbox(-1));
+  }
 });
 
 window.addEventListener('popstate', () => {
@@ -1020,13 +1028,23 @@ function openProductModal(productId, updateUrl = true) {
   lightboxImages = proxyImages;
   lightboxIndex = 0;
 
+  const hasMultipleImgs = proxyImages.length > 1;
   modalContent.innerHTML = `
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
       <!-- Галерия -->
       <div class="space-y-3">
-        <div class="relative h-72 sm:h-80 bg-slate-50 rounded-2xl overflow-hidden flex items-center justify-center border border-gray-200 cursor-zoom-in" onclick="openLightbox(lightboxIndex)">
+        <div id="modalImageStage" class="relative h-72 sm:h-80 bg-slate-50 rounded-2xl overflow-hidden flex items-center justify-center border border-gray-200 cursor-zoom-in select-none" onclick="openLightbox(lightboxIndex)">
           <img id="mainModalImg" src="${escapeHtml(proxyImages[0])}" alt="${escapeHtml(product.title)}" class="object-contain h-full w-full p-2 ${isSold ? 'grayscale opacity-60' : ''}">
           ${hasDiscount ? `<span class="absolute top-3 left-3 bg-emagOrange text-white text-xs font-black px-2.5 py-1 rounded-lg shadow">-${discountPercent}%</span>` : ''}
+          ${hasMultipleImgs ? `
+            <button type="button" onclick="event.stopPropagation(); stepModalImage(-1)" aria-label="Предишна снимка" class="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-gray-800 w-8 h-8 rounded-full shadow flex items-center justify-center text-xs transition">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <button type="button" onclick="event.stopPropagation(); stepModalImage(1)" aria-label="Следваща снимка" class="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-gray-800 w-8 h-8 rounded-full shadow flex items-center justify-center text-xs transition">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+            <span id="modalImageCounter" class="absolute bottom-2.5 right-2.5 bg-black/70 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">1 / ${proxyImages.length}</span>
+          ` : ''}
           ${isAdminLoggedIn && (product.shipment || product.itemNumber) ? `
             <div class="absolute bottom-3 left-3 bg-black/75 text-white text-xs px-3 py-1.5 rounded-lg backdrop-blur-sm">
               ${product.shipment ? `<span>Пратка: <b>${escapeHtml(product.shipment)}</b></span>` : ''}
@@ -1098,9 +1116,43 @@ function openProductModal(productId, updateUrl = true) {
   document.getElementById('productModal').classList.remove('hidden');
   document.title = `${product.title} — ${SHOP_CONFIG.brandName}`;
 
+  const stage = document.getElementById('modalImageStage');
+  if (stage && proxyImages.length > 1) {
+    attachSwipeHandler(stage, () => stepModalImage(1), () => stepModalImage(-1));
+  }
+
   if (updateUrl) {
     updateUrlForProduct(productId, true);
   }
+}
+
+function attachSwipeHandler(element, onSwipeLeft, onSwipeRight) {
+  let startX = 0;
+  let startY = 0;
+  element.addEventListener('touchstart', (e) => {
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    startX = e.changedTouches[0].clientX;
+    startY = e.changedTouches[0].clientY;
+  }, { passive: true });
+
+  element.addEventListener('touchend', (e) => {
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) {
+        onSwipeLeft();
+      } else {
+        onSwipeRight();
+      }
+    }
+  }, { passive: true });
+}
+
+function stepModalImage(delta) {
+  if (lightboxImages.length <= 1) return;
+  const nextIndex = (lightboxIndex + delta + lightboxImages.length) % lightboxImages.length;
+  selectModalImage(nextIndex);
 }
 
 function selectModalImage(index) {
@@ -1108,6 +1160,9 @@ function selectModalImage(index) {
   lightboxIndex = index;
   const mainImg = document.getElementById('mainModalImg');
   if (mainImg) mainImg.src = lightboxImages[index];
+
+  const counter = document.getElementById('modalImageCounter');
+  if (counter) counter.textContent = `${index + 1} / ${lightboxImages.length}`;
 
   document.querySelectorAll('.modal-thumb').forEach((el, i) => {
     el.classList.toggle('border-emagBlue', i === index);
@@ -1129,6 +1184,11 @@ function openLightbox(index = 0) {
   const hasMultiple = lightboxImages.length > 1;
   document.getElementById('lightboxPrevBtn').classList.toggle('hidden', !hasMultiple);
   document.getElementById('lightboxNextBtn').classList.toggle('hidden', !hasMultiple);
+  const counter = document.getElementById('lightboxCounter');
+  if (counter) {
+    counter.classList.toggle('hidden', !hasMultiple);
+    counter.textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+  }
   document.getElementById('lightboxModal').classList.remove('hidden');
 }
 
@@ -1136,6 +1196,8 @@ function stepLightbox(delta) {
   if (lightboxImages.length <= 1) return;
   lightboxIndex = (lightboxIndex + delta + lightboxImages.length) % lightboxImages.length;
   document.getElementById('lightboxImg').src = lightboxImages[lightboxIndex];
+  const counter = document.getElementById('lightboxCounter');
+  if (counter) counter.textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
 }
 
 function closeLightbox() {
@@ -1413,6 +1475,22 @@ async function handleCheckoutSubmit(e) {
 }
 
 async function sendOrderToDiscord(order, orderLink) {
+  // Вариант 1 (защитен): през Cloudflare Worker (без видим Discord Webhook в кода)
+  if (SHOP_CONFIG.orderWebhookEndpoint) {
+    try {
+      const response = await fetch(SHOP_CONFIG.orderWebhookEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order, orderLink })
+      });
+      return response.ok;
+    } catch (err) {
+      console.warn('Грешка при връзка с orderWebhookEndpoint:', err);
+      return false;
+    }
+  }
+
+  // Вариант 2 (резервен): директен Discord Webhook
   if (!SHOP_CONFIG.discordWebhookUrl) return false;
   try {
     const itemsText = order.items
@@ -1750,11 +1828,61 @@ function openOrderViewModal(order, updateUrl = false) {
     </div>
   `;
 
+  const markSoldBtn = document.getElementById('orderViewMarkSoldBtn');
+  if (markSoldBtn) {
+    const hasUnsold = order.items.some(item => {
+      const p = products.find(pr => pr.id === item.id);
+      return p && getStockStatus(p) !== 'продаден';
+    });
+    markSoldBtn.classList.toggle('hidden', !isAdminLoggedIn || !hasUnsold);
+  }
+
   document.getElementById('orderViewModal').classList.remove('hidden');
   document.title = `Поръчка от ${order.name} — ${SHOP_CONFIG.brandName}`;
 
   if (updateUrl && window.location.protocol !== 'file:') {
     history.pushState({ orderView: true }, '', getOrderUrl(order));
+  }
+}
+
+async function markActiveOrderAsSold() {
+  if (!isAdminLoggedIn || !activeOrderViewData) return;
+
+  let changedCount = 0;
+  activeOrderViewData.items.forEach(item => {
+    const product = products.find(p => p.id === item.id);
+    if (product && getStockStatus(product) !== 'продаден') {
+      product.stockStatus = 'продаден';
+      product.sold = true;
+      changedCount += 1;
+    }
+  });
+
+  // Отбелязваме и локалната поръчка като изпълнена, ако съществува
+  const localOrders = loadLocalOrders();
+  const matching = localOrders.find(o => o.id === activeOrderViewData.id);
+  if (matching) {
+    matching.status = 'изпълнена';
+    try {
+      localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(localOrders));
+    } catch (_) {}
+  }
+
+  if (changedCount === 0) {
+    showToast('Всички артикули от поръчката вече са маркирани като продадени.', 'info');
+    return;
+  }
+
+  if (typeof refreshAfterAdminChange === 'function') {
+    refreshAfterAdminChange();
+  }
+  openOrderViewModal(activeOrderViewData, false);
+  showToast(`Маркирани са ${changedCount} артикула като продадени!`, 'success');
+
+  if (typeof getStoredGithubToken === 'function' && getStoredGithubToken() && typeof manualSyncGitHub === 'function') {
+    if (confirm(`Маркирани са ${changedCount} артикула като продадени. Искате ли веднага да ги качите в GitHub?`)) {
+      await manualSyncGitHub();
+    }
   }
 }
 
