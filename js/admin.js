@@ -137,11 +137,39 @@ function openAdminLogin() {
   setTimeout(() => document.getElementById('adminPasswordInput').focus(), 60);
 }
 
-function openAdminDashboardModal() {
+function openAdminDashboardModal(tab = 'products') {
   document.getElementById('adminLoginSection').classList.add('hidden');
   document.getElementById('adminDashboardSection').classList.remove('hidden');
+  updateAdminOrdersBadge();
   renderAdminProductsList();
+  renderAdminOrdersList();
+  switchAdminTab(tab);
   document.getElementById('adminModal').classList.remove('hidden');
+}
+
+function switchAdminTab(tab) {
+  const productsTab = document.getElementById('adminProductsTab');
+  const ordersTab = document.getElementById('adminOrdersTab');
+  const productsBtn = document.getElementById('adminTabProductsBtn');
+  const ordersBtn = document.getElementById('adminTabOrdersBtn');
+  if (!productsTab || !ordersTab) return;
+
+  const isOrders = tab === 'orders';
+  productsTab.classList.toggle('hidden', isOrders);
+  ordersTab.classList.toggle('hidden', !isOrders);
+
+  if (productsBtn && ordersBtn) {
+    productsBtn.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center gap-2 ${
+      !isOrders ? 'bg-emagBlue text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+    }`;
+    ordersBtn.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center gap-2 ${
+      isOrders ? 'bg-emagBlue text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+    }`;
+  }
+
+  if (isOrders) {
+    renderAdminOrdersList();
+  }
 }
 
 function closeAdminModal() {
@@ -574,4 +602,132 @@ async function syncWithGitHub(token) {
     console.error('Мрежова грешка при връзка с GitHub API:', error);
     return false;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Управление на поръчките в Админ панела
+   -------------------------------------------------------------------------- */
+
+function updateAdminOrdersBadge() {
+  const badge = document.getElementById('adminOrdersCountBadge');
+  if (!badge) return;
+  const orders = loadLocalOrders();
+  badge.textContent = String(orders.length);
+}
+
+function renderAdminOrdersList() {
+  const listEl = document.getElementById('adminOrdersList');
+  if (!listEl) return;
+
+  const orders = loadLocalOrders();
+  updateAdminOrdersBadge();
+
+  if (orders.length === 0) {
+    listEl.innerHTML = `
+      <div class="text-center text-gray-400 text-sm py-10 bg-slate-50 rounded-xl border border-dashed border-gray-200">
+        <i class="fa-solid fa-bag-shopping text-3xl text-gray-300 mb-2 block"></i>
+        Няма записани поръчки в този браузър.
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = orders.map(order => {
+    const dateStr = order.createdAt ? new Date(order.createdAt).toLocaleString('bg-BG') : '';
+    const isDone = order.status === 'изпълнена';
+    const itemsHtml = (order.items || []).map(item => `
+      <div class="text-xs text-gray-700 flex items-center justify-between gap-2">
+        <span class="truncate">• <b>${item.qty} ×</b> ${escapeHtml(item.title)}${item.itemNumber ? ` <span class="text-gray-400">(№ ${escapeHtml(item.itemNumber)})</span>` : ''}</span>
+        <span class="font-bold flex-shrink-0">${(Number(item.price) * item.qty).toFixed(2)} €</span>
+      </div>
+    `).join('');
+
+    return `
+      <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3 ${isDone ? 'opacity-75' : ''}">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-2.5">
+          <div>
+            <div class="font-black text-sm text-gray-900 flex items-center gap-2">
+              <span>${escapeHtml(order.name)}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                ${isDone ? 'Изпълнена' : 'Нова'}
+              </span>
+            </div>
+            <div class="text-xs text-gray-500 mt-0.5 flex flex-wrap gap-x-3">
+              <span><i class="fa-solid fa-phone mr-1 text-gray-400"></i>${escapeHtml(order.phone)}</span>
+              <span><i class="fa-solid fa-location-dot mr-1 text-gray-400"></i>${escapeHtml(order.city)}</span>
+              ${dateStr ? `<span><i class="fa-regular fa-clock mr-1 text-gray-400"></i>${escapeHtml(dateStr)}</span>` : ''}
+            </div>
+          </div>
+          <div class="text-base font-black text-emagOrange">
+            ${Number(order.total || 0).toFixed(2)} €
+          </div>
+        </div>
+
+        <div class="space-y-1 bg-slate-50 rounded-lg p-2.5">
+          ${itemsHtml}
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <button onclick="viewAdminOrder(${order.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emagBlue hover:bg-blue-700 text-white transition inline-flex items-center gap-1">
+            <i class="fa-solid fa-eye"></i> Отвори
+          </button>
+          <button onclick="copyAdminOrder(${order.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 transition inline-flex items-center gap-1">
+            <i class="fa-regular fa-copy"></i> Копирай
+          </button>
+          <button onclick="toggleAdminOrderStatus(${order.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold ${isDone ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'} transition">
+            ${isDone ? 'Маркирай нова' : 'Маркирай изпълнена'}
+          </button>
+          <button onclick="deleteAdminOrder(${order.id})" class="p-1.5 rounded-lg text-xs bg-red-100 text-red-700 hover:bg-red-200 transition" title="Изтрий">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function viewAdminOrder(orderId) {
+  const order = loadLocalOrders().find(o => o.id === orderId);
+  if (!order) return;
+  closeAdminModal();
+  openOrderViewModal(order, true);
+}
+
+async function copyAdminOrder(orderId) {
+  const order = loadLocalOrders().find(o => o.id === orderId);
+  if (!order) return;
+  const link = getOrderUrl(order);
+  const txt = buildOrderSummaryText(order, link);
+  const ok = await copyToClipboard(txt);
+  if (ok) showToast('Поръчката е копирана!', 'success');
+}
+
+function toggleAdminOrderStatus(orderId) {
+  const orders = loadLocalOrders();
+  const order = orders.find(o => o.id === orderId);
+  if (!order) return;
+  order.status = order.status === 'изпълнена' ? 'нова' : 'изпълнена';
+  try {
+    localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
+  } catch (_) {}
+  renderAdminOrdersList();
+}
+
+function deleteAdminOrder(orderId) {
+  if (!confirm('Сигурни ли сте, че искате да изтриете тази поръчка?')) return;
+  const orders = loadLocalOrders().filter(o => o.id !== orderId);
+  try {
+    localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
+  } catch (_) {}
+  renderAdminOrdersList();
+  showToast('Поръчката е изтрита.', 'info');
+}
+
+function clearAdminOrders() {
+  if (!confirm('Да се изчистят ли всички локално записани поръчки?')) return;
+  try {
+    localStorage.removeItem(STORAGE_KEYS.orders);
+  } catch (_) {}
+  renderAdminOrdersList();
+  showToast('Списъкът с поръчки е изчистен.', 'info');
 }

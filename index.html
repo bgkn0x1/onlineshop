@@ -288,76 +288,83 @@
             <h3 class="text-xl font-black text-gray-900 mb-1 flex items-center gap-2">
                 <i class="fa-solid fa-truck-fast text-emagOrange"></i> Бърза поръчка
             </h3>
-            <p class="text-xs text-gray-500 mb-4">Попълнете данните си и изпратете готовата поръчка по предпочитания от вас начин.</p>
+            <p class="text-xs text-gray-500 mb-4">Попълнете данните си и натиснете „Генерирай поръчка“.</p>
 
             <!-- Преглед на артикулите в поръчката -->
             <div id="checkoutSummaryItems" class="bg-slate-50 border rounded-xl p-3 mb-4 space-y-2 text-xs max-h-40 overflow-y-auto"></div>
 
             <form id="checkoutForm" onsubmit="handleCheckoutSubmit(event)" class="space-y-3">
+                <div>
+                    <label for="orderName" class="block text-xs font-bold text-gray-700 mb-1">Име и фамилия *</label>
+                    <input type="text" id="orderName" required placeholder="напр. Иван Иванов" class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emagBlue">
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Име и фамилия *</label>
-                        <input type="text" id="orderName" required placeholder="напр. Иван Иванов" class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emagBlue">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Телефон *</label>
+                        <label for="orderPhone" class="block text-xs font-bold text-gray-700 mb-1">Телефон *</label>
                         <input type="tel" id="orderPhone" required placeholder="08..." class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emagBlue">
                     </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Град / Населено място *</label>
+                        <label for="orderCity" class="block text-xs font-bold text-gray-700 mb-1">Град *</label>
                         <input type="text" id="orderCity" required placeholder="напр. София" class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emagBlue">
                     </div>
-                    <div>
-                        <label class="block text-xs font-bold text-gray-700 mb-1">Куриер и доставка</label>
-                        <select id="orderCourier" class="w-full border border-gray-300 rounded-xl p-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emagBlue">
-                            <option value="Еконт — до офис">Еконт — до офис</option>
-                            <option value="Еконт — до адрес">Еконт — до адрес</option>
-                            <option value="Спиди — до офис">Спиди — до офис</option>
-                            <option value="Спиди — до адрес">Спиди — до адрес</option>
-                            <option value="Лично предаване">Лично предаване</option>
-                        </select>
-                    </div>
                 </div>
 
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">Офис на куриер или точен адрес *</label>
-                    <input type="text" id="orderAddress" required placeholder="Име на офис или улица и номер" class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emagBlue">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold text-gray-700 mb-1">Коментар (по желание)</label>
-                    <textarea id="orderNote" rows="2" placeholder="Допълнителни уточнения..." class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emagBlue"></textarea>
-                </div>
-
-                <button type="submit" class="w-full bg-emagBlue hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition shadow-md">
-                    Генерирай поръчка
+                <button id="checkoutSubmitBtn" type="submit" class="w-full bg-emagBlue hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition shadow-md flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-paper-plane"></i> Генерирай поръчка
                 </button>
             </form>
 
             <!-- Резултат след генериране -->
             <div id="checkoutResult" class="hidden mt-5 pt-5 border-t space-y-3">
-                <div class="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
+                <div id="checkoutEmailStatus" class="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
                     <i class="fa-solid fa-circle-check text-green-600 text-base"></i>
-                    <span>Поръчката е подготвена! Изпратете я или я копирайте с бутоните по-долу:</span>
+                    <span>Поръчката е приета и изпратена! Можете да я копирате по-долу:</span>
                 </div>
                 <textarea id="generatedOrderText" readonly rows="7" class="w-full bg-slate-50 border rounded-xl p-3 text-xs font-mono text-gray-800"></textarea>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <button type="button" onclick="copyOrderText()" class="bg-gray-900 hover:bg-gray-800 text-white py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                        <i class="fa-regular fa-copy"></i> Копирай
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="copyOrderText()" class="flex-1 bg-gray-900 hover:bg-gray-800 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-regular fa-copy"></i> Копирай поръчката
                     </button>
-                    <a id="orderViberBtn" href="#" class="bg-purple-600 hover:bg-purple-700 text-white py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                        <i class="fa-brands fa-viber"></i> Viber
-                    </a>
-                    <a id="orderWhatsappBtn" href="#" target="_blank" rel="noopener" class="bg-green-600 hover:bg-green-700 text-white py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                        <i class="fa-brands fa-whatsapp"></i> WhatsApp
-                    </a>
-                    <a id="orderEmailBtn" href="#" class="bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                        <i class="fa-solid fa-envelope"></i> Имейл
-                    </a>
+                    <button type="button" onclick="copyOrderLink()" class="flex-1 bg-emagBlue hover:bg-blue-700 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-link"></i> Копирай линк
+                    </button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- МОДАЛ: Преглед на поръчка (от споделен линк или админ панел) -->
+    <div id="orderViewModal" onclick="if(event.target === this) closeOrderViewModal()" class="fixed inset-0 bg-black/65 backdrop-blur-sm hidden z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 relative shadow-2xl modal-animate space-y-5">
+            <button onclick="closeOrderViewModal()" class="sticky float-right top-0 bg-gray-100 hover:bg-gray-200 text-gray-700 w-9 h-9 rounded-full flex items-center justify-center text-lg font-bold z-20 transition" title="Затвори">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div>
+                <span class="inline-flex items-center gap-1.5 bg-orange-50 text-emagOrange text-xs font-bold px-3 py-1 rounded-full">
+                    <i class="fa-solid fa-receipt"></i> Детайли за поръчка
+                </span>
+                <h3 class="text-xl sm:text-2xl font-black text-gray-900 mt-2">Какво е поръчано</h3>
+                <p id="orderViewDate" class="text-xs text-gray-500 mt-0.5"></p>
+            </div>
+
+            <div id="orderViewItems" class="space-y-3"></div>
+
+            <div class="bg-slate-50 border border-gray-200 rounded-2xl p-4 space-y-2">
+                <h4 class="text-sm font-black text-gray-900 flex items-center gap-2">
+                    <i class="fa-solid fa-user text-emagBlue"></i> Информация за кого е поръчано
+                </h4>
+                <div id="orderViewCustomer" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-1"></div>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-1">
+                <button type="button" onclick="copyCurrentOrderView()" class="flex-1 bg-gray-900 hover:bg-gray-800 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-regular fa-copy"></i> Копирай поръчката
+                </button>
+                <button type="button" onclick="closeOrderViewModal()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 py-2.5 px-4 rounded-xl text-xs font-bold transition">
+                    Затвори
+                </button>
             </div>
         </div>
     </div>
@@ -403,13 +410,24 @@
                         <button onclick="toggleGithubSettingsPanel()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition inline-flex items-center gap-1.5" title="Настройка на GitHub токен в този браузър">
                             <i class="fa-solid fa-key"></i> GitHub токен
                         </button>
-                        <button onclick="openProductForm()" class="bg-green-600 hover:bg-green-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5">
+                        <button onclick="switchAdminTab('products'); openProductForm();" class="bg-green-600 hover:bg-green-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5">
                             <i class="fa-solid fa-plus"></i> Нов продукт
                         </button>
                         <button onclick="downloadProductsJson()" class="bg-blue-600 hover:bg-blue-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5">
                             <i class="fa-solid fa-download"></i> Изтегли JSON
                         </button>
                     </div>
+                </div>
+
+                <!-- Табове в Админ панела: Продукти / Поръчки -->
+                <div class="flex items-center gap-2 border-b pb-3">
+                    <button id="adminTabProductsBtn" onclick="switchAdminTab('products')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emagBlue text-white transition inline-flex items-center gap-2">
+                        <i class="fa-solid fa-boxes-stacked"></i> Продукти
+                    </button>
+                    <button id="adminTabOrdersBtn" onclick="switchAdminTab('orders')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition inline-flex items-center gap-2">
+                        <i class="fa-solid fa-bag-shopping"></i> Поръчки
+                        <span id="adminOrdersCountBadge" class="bg-emagOrange text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
                 </div>
 
                 <!-- Локален GitHub Token (запазва се само в браузъра на админа) -->
@@ -428,6 +446,8 @@
                     </div>
                 </div>
 
+                <!-- ТАБ: ПРОДУКТИ -->
+                <div id="adminProductsTab" class="space-y-5">
                 <!-- Форма за добавяне/редакция -->
                 <div id="productFormContainer" class="hidden bg-slate-50 p-5 rounded-xl border space-y-4">
                     <h4 id="formTitle" class="text-lg font-bold">Добавяне на нов продукт</h4>
@@ -528,6 +548,21 @@
                         </div>
                     </div>
                     <div id="adminProductsList" class="space-y-2 max-h-[50vh] overflow-y-auto pr-1"></div>
+                </div>
+                </div>
+
+                <!-- ТАБ: ПОРЪЧКИ -->
+                <div id="adminOrdersTab" class="hidden space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-900">
+                        <div>
+                            <i class="fa-solid fa-envelope-circle-check text-emagBlue mr-1"></i>
+                            Всички клиентски поръчки се изпращат автоматично към <strong>onlineshop0000@abv.bg</strong> с директен линк. Тук се пазят поръчките, направени от този браузър.
+                        </div>
+                        <button onclick="clearAdminOrders()" class="text-red-600 hover:text-red-800 font-bold whitespace-nowrap self-end sm:self-center">
+                            Изчисти списъка
+                        </button>
+                    </div>
+                    <div id="adminOrdersList" class="space-y-3 max-h-[55vh] overflow-y-auto pr-1"></div>
                 </div>
             </div>
         </div>

@@ -2,17 +2,17 @@
    Твоят Шанс — Основна клиентска логика (Каталог, Количка, Поръчка, Споделяне)
    ========================================================================== */
 
-// По желание тук може да въведете данни за контакт на магазина (за директни поръчки)
+// Настройки на магазина
 const SHOP_CONFIG = {
   brandName: 'Твоят Шанс',
   defaultTitle: 'Твоят Шанс — Онлайн витрина',
-  phone: '',       // напр. '+359888123456'
-  email: '',       // напр. 'orders@example.com'
+  orderEmail: 'onlineshop0000@abv.bg',
   itemsPerPage: 16
 };
 
 const STORAGE_KEYS = {
   cart: 'onlineshop_cart_v1',
+  orders: 'onlineshop_orders_v1',
   adminSession: 'onlineshop_admin_session',
   githubToken: 'onlineshop_gh_token'
 };
@@ -31,9 +31,11 @@ let onlyAvailable = false;
 let isAdminLoggedIn = false;
 let hasUnsavedChanges = false;
 
-// Състояние на количка и бърза поръчка
+// Състояние на количка, поръчки и бърза поръчка
 let cart = [];
 let quickOrderProductId = null;
+let lastGeneratedOrderLink = '';
+let activeOrderViewData = null;
 
 // Състояние на лайтбокс галерия
 let lightboxImages = [];
@@ -321,18 +323,32 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (typeof restoreAdminSession === 'function') {
     restoreAdminSession();
   }
+  if (typeof updateAdminOrdersBadge === 'function') {
+    updateAdminOrdersBadge();
+  }
   await loadProducts();
   openSharedProductIfPresent();
+  openSharedOrderIfPresent();
 });
 
 window.addEventListener('popstate', () => {
+  const orderData = getOrderDataFromLocation();
+  if (orderData) {
+    openOrderViewModal(orderData, false);
+  } else {
+    const orderModal = document.getElementById('orderViewModal');
+    if (orderModal) orderModal.classList.add('hidden');
+  }
+
   const productId = getProductIdFromLocation();
   if (productId && products.some(p => p.id === productId)) {
     openProductModal(productId, false);
   } else {
     const modal = document.getElementById('productModal');
     if (modal) modal.classList.add('hidden');
-    document.title = SHOP_CONFIG.defaultTitle;
+    if (!orderData) {
+      document.title = SHOP_CONFIG.defaultTitle;
+    }
   }
 });
 
@@ -340,6 +356,8 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     if (!document.getElementById('lightboxModal').classList.contains('hidden')) {
       closeLightbox();
+    } else if (!document.getElementById('orderViewModal').classList.contains('hidden')) {
+      closeOrderViewModal();
     } else if (!document.getElementById('checkoutModal').classList.contains('hidden')) {
       closeCheckoutModal();
     } else if (!document.getElementById('cartDrawer').classList.contains('hidden')) {
@@ -955,8 +973,6 @@ function openProductModal(productId, updateUrl = true) {
   const isSold = status === 'продаден';
   const rawImages = (product.images && product.images.length > 0) ? product.images : [''];
   const proxyImages = rawImages.map(getImageUrl);
-  const productUrl = getProductUrl(product.id);
-  const shareText = encodeURIComponent(`${product.title} (${activePrice.toFixed(2)} €) — ${productUrl}`);
 
   const similarProducts = products
     .filter(p => p.category === product.category && p.id !== product.id)
@@ -1062,25 +1078,14 @@ function openProductModal(productId, updateUrl = true) {
             `}
           </div>
 
-          <!-- Панел за копиране на линк и споделяне -->
+          <!-- Панел за копиране на линк към артикула -->
           <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3 space-y-2">
             <div class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-              <i class="fa-solid fa-share-nodes text-emagBlue"></i> Изпрати този артикул на приятел:
+              <i class="fa-solid fa-link text-emagBlue"></i> Изпрати този артикул на приятел:
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="copyProductLink(${product.id}, this)" data-label="true" class="flex-1 min-w-[140px] bg-white hover:bg-emagBlue hover:text-white text-gray-800 border border-blue-200 px-3 py-2 rounded-xl text-xs font-bold transition inline-flex items-center justify-center gap-1.5 shadow-sm">
-                <i class="fa-regular fa-copy"></i> <span>Копирай линк</span>
-              </button>
-              <button onclick="shareProductNative(${product.id})" class="bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 px-3 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5">
-                <i class="fa-solid fa-arrow-up-from-bracket"></i> Сподели
-              </button>
-              <a href="viber://forward?text=${shareText}" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5">
-                <i class="fa-brands fa-viber"></i> Viber
-              </a>
-              <a href="https://wa.me/?text=${shareText}" target="_blank" rel="noopener" class="bg-green-600 hover:bg-green-700 text-white px-3 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-1.5">
-                <i class="fa-brands fa-whatsapp"></i> WhatsApp
-              </a>
-            </div>
+            <button onclick="copyProductLink(${product.id}, this)" data-label="true" class="w-full bg-white hover:bg-emagBlue hover:text-white text-gray-800 border border-blue-200 px-3 py-2.5 rounded-xl text-xs font-bold transition inline-flex items-center justify-center gap-1.5 shadow-sm">
+              <i class="fa-regular fa-copy"></i> <span>Копирай линк към артикула</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1329,7 +1334,7 @@ function getActiveOrderItems() {
   return getCartDetailedItems();
 }
 
-function handleCheckoutSubmit(e) {
+async function handleCheckoutSubmit(e) {
   e.preventDefault();
   const orderItems = getActiveOrderItems();
   if (orderItems.length === 0) return;
@@ -1337,52 +1342,364 @@ function handleCheckoutSubmit(e) {
   const name = document.getElementById('orderName').value.trim();
   const phone = document.getElementById('orderPhone').value.trim();
   const city = document.getElementById('orderCity').value.trim();
-  const courier = document.getElementById('orderCourier').value;
-  const address = document.getElementById('orderAddress').value.trim();
-  const note = document.getElementById('orderNote').value.trim();
+
+  const submitBtn = document.getElementById('checkoutSubmitBtn');
+  const origBtnHtml = submitBtn ? submitBtn.innerHTML : '';
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Изпращане на поръчката...';
+  }
 
   let total = 0;
-  const lines = orderItems.map(({ product, qty }, idx) => {
+  const serializedItems = orderItems.map(({ product, qty }) => {
     const unit = getActivePrice(product);
     total += unit * qty;
-    const itemCode = product.itemNumber ? ` [№ ${product.itemNumber}]` : '';
-    return `${idx + 1}. ${product.title}${itemCode} — ${qty} бр. × ${unit.toFixed(2)} €\n   Линк: ${getProductUrl(product.id)}`;
+    return {
+      id: product.id,
+      title: product.title,
+      qty,
+      price: Number(unit.toFixed(2)),
+      itemNumber: product.itemNumber || ''
+    };
   });
 
-  const message = [
-    `НОВА ПОРЪЧКА — ${SHOP_CONFIG.brandName}`,
-    '--------------------------------',
-    ...lines,
-    '--------------------------------',
-    `ОБЩО: ${total.toFixed(2)} €`,
-    '',
-    `Клиент: ${name}`,
-    `Телефон: ${phone}`,
-    `Град: ${city}`,
-    `Доставка: ${courier}`,
-    `Адрес / Офис: ${address}`,
-    note ? `Бележка: ${note}` : ''
-  ].filter(Boolean).join('\n');
+  const orderRecord = {
+    id: Date.now(),
+    createdAt: new Date().toISOString(),
+    name,
+    phone,
+    city,
+    status: 'нова',
+    total: Number(total.toFixed(2)),
+    items: serializedItems
+  };
 
-  document.getElementById('generatedOrderText').value = message;
-  const encoded = encodeURIComponent(message);
+  const orderLink = getOrderUrl(orderRecord);
+  lastGeneratedOrderLink = orderLink;
 
-  document.getElementById('orderViberBtn').href = `viber://forward?text=${encoded}`;
-  const cleanPhone = SHOP_CONFIG.phone.replace(/[^\d]/g, '');
-  document.getElementById('orderWhatsappBtn').href = cleanPhone
-    ? `https://wa.me/${cleanPhone}?text=${encoded}`
-    : `https://wa.me/?text=${encoded}`;
-  const mailSubject = encodeURIComponent(`Поръчка от ${name} (${SHOP_CONFIG.brandName})`);
-  document.getElementById('orderEmailBtn').href = `mailto:${SHOP_CONFIG.email}?subject=${mailSubject}&body=${encoded}`;
+  // Записваме поръчката локално в сайта (вижда се в Админ панел -> Поръчки)
+  saveLocalOrder(orderRecord);
+
+  const summaryText = buildOrderSummaryText(orderRecord, orderLink);
+  document.getElementById('generatedOrderText').value = summaryText;
+
+  // Изпращаме поръчката директно на имейла чрез FormSubmit
+  const emailSent = await sendOrderByEmail(orderRecord, orderLink, summaryText);
+
+  const statusBox = document.getElementById('checkoutEmailStatus');
+  if (statusBox) {
+    if (emailSent) {
+      statusBox.className = 'bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold flex items-center gap-2';
+      statusBox.innerHTML = '<i class="fa-solid fa-circle-check text-green-600 text-base"></i><span>Поръчката е записана и изпратена! Можете да я копирате по-долу:</span>';
+    } else {
+      statusBox.className = 'bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-xs font-semibold flex items-center gap-2';
+      statusBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600 text-base"></i><span>Поръчката е записана, но автоматичният имейл не можа да се изпрати. Копирайте я с бутона по-долу.</span>';
+    }
+  }
+
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.innerHTML = origBtnHtml;
+  }
+
+  // Изчистваме количката, ако поръчката е от нея
+  if (quickOrderProductId === null) {
+    clearCart();
+  }
 
   document.getElementById('checkoutResult').classList.remove('hidden');
-  showToast('Поръчката е готова за изпращане!', 'success');
+  showToast(emailSent ? 'Поръчката е изпратена успешно!' : 'Поръчката е генерирана!', emailSent ? 'success' : 'warning');
+}
+
+function buildOrderSummaryText(order, orderLink) {
+  const lines = order.items.map((item, idx) => {
+    const code = item.itemNumber ? ` [№ ${item.itemNumber}]` : '';
+    return `${idx + 1}. ${item.title}${code} — ${item.qty} бр. × ${Number(item.price).toFixed(2)} €`;
+  });
+
+  return [
+    `Направена е нова поръчка: ${orderLink}`,
+    '',
+    'Поръчани артикули:',
+    ...lines,
+    `Общо: ${Number(order.total).toFixed(2)} €`,
+    '',
+    'Информация за клиента:',
+    `Име и фамилия: ${order.name}`,
+    `Телефон: ${order.phone}`,
+    `Град: ${order.city}`
+  ].join('\n');
+}
+
+async function sendOrderByEmail(order, orderLink, summaryText) {
+  if (window.location.protocol === 'file:') {
+    return false;
+  }
+  try {
+    const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(SHOP_CONFIG.orderEmail)}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({
+        _subject: `Нова поръчка от ${order.name} (${order.total.toFixed(2)} €) — ${SHOP_CONFIG.brandName}`,
+        _template: 'box',
+        _captcha: 'false',
+        'Линк към поръчката': orderLink,
+        'Поръчани артикули': order.items.map(i => `${i.qty} x ${i.title} (${Number(i.price).toFixed(2)} €)`).join(' | '),
+        'Обща сума': `${order.total.toFixed(2)} €`,
+        'Име и фамилия': order.name,
+        'Телефон': order.phone,
+        'Град': order.city,
+        'Пълен текст': summaryText
+      })
+    });
+    if (!response.ok) return false;
+    const data = await response.json().catch(() => ({}));
+    return data.success === true || data.success === 'true' || response.ok;
+  } catch (err) {
+    console.warn('Грешка при изпращане на имейл:', err);
+    return false;
+  }
 }
 
 async function copyOrderText() {
   const txt = document.getElementById('generatedOrderText').value;
   const ok = await copyToClipboard(txt);
   if (ok) {
-    showToast('Текстът на поръчката е копиран!', 'success');
+    showToast('Поръчката е копирана!', 'success');
+  }
+}
+
+async function copyOrderLink() {
+  if (!lastGeneratedOrderLink) return;
+  const ok = await copyToClipboard(lastGeneratedOrderLink);
+  if (ok) {
+    showToast('Линкът към поръчката е копиран!', 'success');
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Кодиране, записване и преглед на поръчките в сайта (?order=...)
+   -------------------------------------------------------------------------- */
+
+function encodeOrderPayload(order) {
+  const compact = {
+    v: 1,
+    id: order.id,
+    t: order.createdAt,
+    n: order.name,
+    p: order.phone,
+    c: order.city,
+    i: order.items.map(item => [item.id, item.qty, item.price, item.title])
+  };
+  const json = JSON.stringify(compact);
+  const bytes = new TextEncoder().encode(json);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeOrderPayload(encoded) {
+  try {
+    let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const binary = atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    const json = new TextDecoder().decode(bytes);
+    const data = JSON.parse(json);
+    if (!data || !Array.isArray(data.i)) return null;
+
+    const items = data.i.map(entry => {
+      const prodId = Number(entry[0]);
+      const qty = Number(entry[1]) || 1;
+      const savedPrice = Number(entry[2]) || 0;
+      const savedTitle = entry[3] || '';
+      const product = products.find(p => p.id === prodId);
+      return {
+        id: prodId,
+        qty,
+        price: savedPrice || (product ? getActivePrice(product) : 0),
+        title: (product && product.title) || savedTitle || `Артикул #${prodId}`,
+        itemNumber: product ? (product.itemNumber || '') : ''
+      };
+    });
+
+    const total = items.reduce((sum, it) => sum + it.price * it.qty, 0);
+    return {
+      id: data.id || Date.now(),
+      createdAt: data.t || new Date().toISOString(),
+      name: data.n || '',
+      phone: data.p || '',
+      city: data.c || '',
+      total: Number(total.toFixed(2)),
+      items
+    };
+  } catch (err) {
+    console.warn('Невалиден код за поръчка:', err);
+    return null;
+  }
+}
+
+function getOrderUrl(order) {
+  const token = encodeOrderPayload(order);
+  if (window.location.protocol === 'file:') {
+    const base = window.location.href.split('#')[0].split('?')[0];
+    return `${base}#order=${token}`;
+  }
+  const url = new URL(window.location.href);
+  url.search = '';
+  url.searchParams.set('order', token);
+  url.hash = '';
+  return url.toString();
+}
+
+function getOrderDataFromLocation() {
+  const params = new URLSearchParams(window.location.search);
+  const queryOrder = params.get('order');
+  if (queryOrder) {
+    return decodeOrderPayload(queryOrder);
+  }
+  const hashMatch = window.location.hash.match(/^#order=([A-Za-z0-9\-_]+)$/);
+  if (hashMatch) {
+    return decodeOrderPayload(hashMatch[1]);
+  }
+  return null;
+}
+
+function openSharedOrderIfPresent() {
+  const orderData = getOrderDataFromLocation();
+  if (orderData) {
+    openOrderViewModal(orderData, false);
+  }
+}
+
+function loadLocalOrders() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.orders);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveLocalOrder(order) {
+  const orders = loadLocalOrders();
+  orders.unshift(order);
+  try {
+    localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(orders));
+  } catch (_) {}
+  if (typeof updateAdminOrdersBadge === 'function') {
+    updateAdminOrdersBadge();
+  }
+  if (typeof renderAdminOrdersList === 'function' && isAdminLoggedIn) {
+    renderAdminOrdersList();
+  }
+}
+
+function openOrderViewModal(order, updateUrl = false) {
+  if (!order) return;
+  activeOrderViewData = order;
+
+  const dateEl = document.getElementById('orderViewDate');
+  const itemsEl = document.getElementById('orderViewItems');
+  const customerEl = document.getElementById('orderViewCustomer');
+
+  const formattedDate = order.createdAt
+    ? new Date(order.createdAt).toLocaleString('bg-BG')
+    : '';
+  if (dateEl) dateEl.textContent = formattedDate ? `Дата: ${formattedDate}` : '';
+
+  let total = 0;
+  itemsEl.innerHTML = order.items.map(item => {
+    const product = products.find(p => p.id === item.id);
+    const img = product && product.images && product.images[0] ? getImageUrl(product.images[0]) : '';
+    const lineTotal = item.price * item.qty;
+    total += lineTotal;
+
+    return `
+      <div class="flex items-center gap-3 bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
+        ${img
+          ? `<img src="${escapeHtml(img)}" onclick="closeOrderViewModal(); openProductModal(${item.id})" class="w-16 h-16 object-cover rounded-lg cursor-pointer bg-slate-50 flex-shrink-0">`
+          : `<div class="w-16 h-16 rounded-lg bg-slate-100 flex items-center justify-center text-gray-400 flex-shrink-0"><i class="fa-solid fa-box"></i></div>`
+        }
+        <div class="flex-1 min-w-0">
+          <div ${product ? `onclick="closeOrderViewModal(); openProductModal(${item.id})"` : ''} class="font-bold text-sm text-gray-900 ${product ? 'cursor-pointer hover:text-emagBlue' : ''}">
+            ${escapeHtml(item.title)}
+          </div>
+          <div class="text-xs text-gray-500 mt-0.5 flex flex-wrap gap-x-3">
+            <span>Количество: <b>${item.qty}</b></span>
+            <span>Цена: <b>${Number(item.price).toFixed(2)} €</b></span>
+            ${isAdminLoggedIn && (item.itemNumber || (product && product.itemNumber))
+              ? `<span>№: <b>${escapeHtml(item.itemNumber || product.itemNumber)}</b></span>`
+              : ''
+            }
+          </div>
+        </div>
+        <div class="text-right font-black text-sm text-gray-900 flex-shrink-0">
+          ${lineTotal.toFixed(2)} €
+        </div>
+      </div>
+    `;
+  }).join('') + `
+    <div class="bg-slate-900 text-white rounded-xl px-4 py-3 flex items-center justify-between font-black text-base">
+      <span>Обща сума на поръчката:</span>
+      <span>${total.toFixed(2)} €</span>
+    </div>
+  `;
+
+  customerEl.innerHTML = `
+    <div class="bg-white border border-gray-200 rounded-xl p-3">
+      <div class="text-[11px] text-gray-500 font-semibold">Име и фамилия</div>
+      <div class="font-bold text-gray-900 mt-0.5">${escapeHtml(order.name)}</div>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-3">
+      <div class="text-[11px] text-gray-500 font-semibold">Телефон</div>
+      <a href="tel:${escapeHtml(order.phone)}" class="font-bold text-emagBlue hover:underline mt-0.5 block">${escapeHtml(order.phone)}</a>
+    </div>
+    <div class="bg-white border border-gray-200 rounded-xl p-3">
+      <div class="text-[11px] text-gray-500 font-semibold">Град</div>
+      <div class="font-bold text-gray-900 mt-0.5">${escapeHtml(order.city)}</div>
+    </div>
+  `;
+
+  document.getElementById('orderViewModal').classList.remove('hidden');
+  document.title = `Поръчка от ${order.name} — ${SHOP_CONFIG.brandName}`;
+
+  if (updateUrl && window.location.protocol !== 'file:') {
+    history.pushState({ orderView: true }, '', getOrderUrl(order));
+  }
+}
+
+function closeOrderViewModal() {
+  document.getElementById('orderViewModal').classList.add('hidden');
+  document.title = SHOP_CONFIG.defaultTitle;
+  if (window.location.protocol === 'file:') {
+    if (window.location.hash.startsWith('#order=')) {
+      history.replaceState({}, '', window.location.href.split('#')[0]);
+    }
+    return;
+  }
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('order')) {
+    url.searchParams.delete('order');
+    history.replaceState({}, '', url.toString());
+  }
+}
+
+async function copyCurrentOrderView() {
+  if (!activeOrderViewData) return;
+  const link = getOrderUrl(activeOrderViewData);
+  const txt = buildOrderSummaryText(activeOrderViewData, link);
+  const ok = await copyToClipboard(txt);
+  if (ok) {
+    showToast('Поръчката е копирана!', 'success');
   }
 }
