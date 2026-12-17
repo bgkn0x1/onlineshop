@@ -7,11 +7,7 @@ const SHOP_CONFIG = {
   brandName: 'Твоят Шанс',
   defaultTitle: 'Твоят Шанс — Онлайн витрина',
   orderEmail: 'onlineshop0001@abv.bg',
-  // След като пуснете безплатния Cloudflare Worker (scripts/cloudflare-worker.js),
-  // сложете адреса му тук (напр. 'https://onlineshop.xxx.workers.dev'):
-  workerUrl: '',
-  orderWebhookEndpoint: '',
-  discordWebhookUrl: 'https://discord.com/api/webhooks/1579918504864387274/lPYcm8Ra5aLQzxkuWHX-EKsWY_B0Squh4OkGt2vqGi4U4FlvUBaYCkmTwhYEIqkp8DeD',
+  workerUrl: 'https://onlineshop.dimiturstqnv.workers.dev',
   itemsPerPage: 16
 };
 
