@@ -8,7 +8,8 @@ const SHOP_CONFIG = {
   defaultTitle: 'Твоят Шанс — Онлайн витрина',
   orderEmail: 'onlineshop0001@abv.bg',
   // След като пуснете безплатния Cloudflare Worker (scripts/cloudflare-worker.js),
-  // сложете адреса му тук и изтрийте discordWebhookUrl отдолу за пълна защита:
+  // сложете адреса му тук (напр. 'https://onlineshop.xxx.workers.dev'):
+  workerUrl: '',
   orderWebhookEndpoint: '',
   discordWebhookUrl: 'https://discord.com/api/webhooks/1579918504864387274/lPYcm8Ra5aLQzxkuWHX-EKsWY_B0Squh4OkGt2vqGi4U4FlvUBaYCkmTwhYEIqkp8DeD',
   itemsPerPage: 16
@@ -18,8 +19,18 @@ const STORAGE_KEYS = {
   cart: 'onlineshop_cart_v1',
   orders: 'onlineshop_orders_v1',
   adminSession: 'onlineshop_admin_session',
-  githubToken: 'onlineshop_gh_token'
+  githubToken: 'onlineshop_gh_token',
+  workerUrl: 'onlineshop_worker_url'
 };
+
+function getWorkerBaseUrl() {
+  let stored = '';
+  try {
+    stored = localStorage.getItem(STORAGE_KEYS.workerUrl) || '';
+  } catch (_) {}
+  const raw = SHOP_CONFIG.workerUrl || SHOP_CONFIG.orderWebhookEndpoint || stored || '';
+  return raw.trim().replace(/\/+$/, '');
+}
 
 // Състояние на приложението
 let products = [];
@@ -141,7 +152,12 @@ function getImageUrl(url) {
   if (!url || typeof url !== 'string' || url.trim() === '') {
     return 'https://via.placeholder.com/400x400?text=%D0%9D%D1%8F%D0%BC%D0%B0+%D1%81%D0%BD%D0%B8%D0%BC%D0%BA%D0%B0';
   }
-  return `https://wsrv.nl/?url=${encodeURIComponent(url.trim())}`;
+  const clean = url.trim();
+  // Криптираните снимки през Cloudflare Worker (/img?t=...) се зареждат директно без да издават оригинала
+  if (clean.includes('/img?t=')) {
+    return clean;
+  }
+  return `https://wsrv.nl/?url=${encodeURIComponent(clean)}`;
 }
 
 function getActivePrice(p) {
@@ -1557,17 +1573,18 @@ async function handleCheckoutSubmit(e) {
 }
 
 async function sendOrderToDiscord(order, orderLink) {
+  const workerBase = getWorkerBaseUrl();
   // Вариант 1 (защитен): през Cloudflare Worker (без видим Discord Webhook в кода)
-  if (SHOP_CONFIG.orderWebhookEndpoint) {
+  if (workerBase) {
     try {
-      const response = await fetch(SHOP_CONFIG.orderWebhookEndpoint, {
+      const response = await fetch(`${workerBase}/order`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ order, orderLink })
       });
       return response.ok;
     } catch (err) {
-      console.warn('Грешка при връзка с orderWebhookEndpoint:', err);
+      console.warn('Грешка при връзка с Cloudflare Worker:', err);
       return false;
     }
   }

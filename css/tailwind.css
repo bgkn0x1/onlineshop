@@ -326,3 +326,7 @@
   .lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}
   .lg\:p-10{padding:2.5rem}
 }
+.p-3\.5{padding:0.875rem}
+.border-indigo-400\/20{border-color:rgb(129 140 248 / 0.2)}
+.bg-sky-600{--tw-bg-opacity:1;background-color:rgb(2 132 199 / var(--tw-bg-opacity,1))}
+.hover\:bg-sky-700:hover{--tw-bg-opacity:1;background-color:rgb(3 105 161 / var(--tw-bg-opacity,1))}

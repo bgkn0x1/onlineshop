@@ -233,11 +233,34 @@ function getStoredGithubToken() {
 function toggleGithubSettingsPanel() {
   const panel = document.getElementById('githubSettingsPanel');
   const input = document.getElementById('adminGithubTokenInput');
+  const workerInput = document.getElementById('adminWorkerUrlInput');
   if (!panel) return;
   const isOpening = panel.classList.contains('hidden');
   panel.classList.toggle('hidden');
-  if (isOpening && input) {
-    input.value = getStoredGithubToken();
+  if (isOpening) {
+    if (input) input.value = getStoredGithubToken();
+    if (workerInput && typeof getWorkerBaseUrl === 'function') {
+      workerInput.value = getWorkerBaseUrl();
+    }
+  }
+}
+
+function saveAdminWorkerUrl() {
+  const input = document.getElementById('adminWorkerUrlInput');
+  const url = (input?.value || '').trim().replace(/\/+$/, '');
+  if (!url) {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.workerUrl);
+    } catch (_) {}
+    showToast('Worker URL беше изчистен.', 'info');
+    return;
+  }
+  try {
+    new URL(url);
+    localStorage.setItem(STORAGE_KEYS.workerUrl, url);
+    showToast('Worker URL е запазен в този браузър.', 'success');
+  } catch (_) {
+    showToast('Моля, въведете валиден URL адрес (https://...).', 'warning');
   }
 }
 
@@ -390,8 +413,145 @@ function openProductForm() {
   document.getElementById('productForm').reset();
   document.getElementById('editProductId').value = '';
   document.getElementById('formPriority').checked = false;
+  resetImportBox();
   document.getElementById('productFormContainer').classList.remove('hidden');
   updateSizeFieldVisibility();
+}
+
+function resetImportBox() {
+  const urlInput = document.getElementById('importProductUrlInput');
+  const statusEl = document.getElementById('importProductStatus');
+  if (urlInput) urlInput.value = '';
+  if (statusEl) {
+    statusEl.textContent = '';
+    statusEl.classList.add('hidden');
+  }
+}
+
+async function importProductFromUrl() {
+  const urlInput = document.getElementById('importProductUrlInput');
+  const btn = document.getElementById('importProductBtn');
+  const statusEl = document.getElementById('importProductStatus');
+  const targetUrl = (urlInput?.value || '').trim();
+
+  if (!targetUrl) {
+    showToast('Поставете линк към артикул.', 'warning');
+    return;
+  }
+
+  const workerBase = typeof getWorkerBaseUrl === 'function' ? getWorkerBaseUrl() : '';
+  if (!workerBase) {
+    toggleGithubSettingsPanel();
+    showToast('Първо въведете вашия Cloudflare Worker URL в настройките горе.', 'warning');
+    return;
+  }
+
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Извличане...';
+  }
+  if (statusEl) {
+    statusEl.className = 'text-[11px] text-sky-300';
+    statusEl.textContent = 'Зареждане на данните и кодиране на снимките...';
+    statusEl.classList.remove('hidden');
+  }
+
+  try {
+    const response = await fetch(`${workerBase}/extract`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: targetUrl })
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.ok) {
+      throw new Error(data.error || `Грешка при извличане (${response.status})`);
+    }
+
+    if (data.title) document.getElementById('formTitleInput').value = data.title;
+    if (data.price) document.getElementById('formRegularPrice').value = data.price;
+    if (data.description) document.getElementById('formDescription').value = data.description;
+    if (data.category) {
+      const catSelect = document.getElementById('formCategoryInput');
+      if ([...catSelect.options].some(opt => opt.value === data.category)) {
+        catSelect.value = data.category;
+        updateSizeFieldVisibility();
+      }
+    }
+
+    const imgs = Array.isArray(data.images) ? data.images : [];
+    document.getElementById('formImage1').value = imgs[0] || '';
+    document.getElementById('formImage2').value = imgs[1] || '';
+    document.getElementById('formImage3').value = imgs[2] || '';
+
+    if (statusEl) {
+      statusEl.className = 'text-[11px] text-emerald-300';
+      statusEl.textContent = `Готово! Заредени са данните и ${imgs.length} кодирани снимки. Проверете ги и добавете промо цена.`;
+    }
+    showToast('Данните и кодираните снимки са заредени!', 'success');
+  } catch (err) {
+    if (statusEl) {
+      statusEl.className = 'text-[11px] text-amber-300';
+      statusEl.textContent = err.message || 'Неуспешно извличане от този линк.';
+    }
+    showToast(err.message || 'Неуспешно извличане от този линк.', 'warning');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
+}
+
+async function encodeFormImages() {
+  const workerBase = typeof getWorkerBaseUrl === 'function' ? getWorkerBaseUrl() : '';
+  if (!workerBase) {
+    toggleGithubSettingsPanel();
+    showToast('Първо въведете вашия Cloudflare Worker URL в настройките горе.', 'warning');
+    return;
+  }
+
+  const inputs = [
+    document.getElementById('formImage1'),
+    document.getElementById('formImage2'),
+    document.getElementById('formImage3')
+  ];
+  const rawUrls = inputs.map(el => (el?.value || '').trim());
+  if (!rawUrls.some(Boolean)) {
+    showToast('Няма въведени снимки за кодиране.', 'warning');
+    return;
+  }
+
+  const btn = document.getElementById('encodeImagesBtn');
+  const origHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Кодиране...';
+  }
+
+  try {
+    const response = await fetch(`${workerBase}/encode-images`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ images: rawUrls })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok || !Array.isArray(data.images)) {
+      throw new Error('Грешка при кодиране на снимките.');
+    }
+    data.images.forEach((encodedUrl, i) => {
+      if (inputs[i] && encodedUrl) inputs[i].value = encodedUrl;
+    });
+    showToast('Снимките са кодирани успешно (оригиналният сайт е скрит)!', 'success');
+  } catch (err) {
+    showToast(err.message || 'Неуспешно кодиране.', 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = origHtml;
+    }
+  }
 }
 
 function openEditProductForm(id) {
@@ -417,6 +577,7 @@ function openEditProductForm(id) {
 
   document.getElementById('formDescription').value = product.description || '';
   document.getElementById('formDetails').value = product.details || '';
+  resetImportBox();
   document.getElementById('productFormContainer').classList.remove('hidden');
   updateSizeFieldVisibility();
   document.getElementById('productFormContainer').scrollIntoView({ behavior: 'smooth', block: 'nearest' });

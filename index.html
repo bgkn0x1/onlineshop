@@ -438,19 +438,23 @@
                     </button>
                 </div>
 
-                <!-- Локален GitHub Token -->
-                <div id="githubSettingsPanel" class="hidden bg-indigo-950/60 border border-indigo-400/30 rounded-xl p-4 space-y-2">
+                <!-- Локален GitHub Token & Worker настройки -->
+                <div id="githubSettingsPanel" class="hidden bg-indigo-950/60 border border-indigo-400/30 rounded-xl p-4 space-y-3">
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <h4 class="text-sm font-bold text-indigo-200">GitHub Токен за директно записване</h4>
-                            <p class="text-xs text-indigo-300">Запазва се <strong>само локално в този браузър</strong> (localStorage) и никога не се качва в публичния код.</p>
+                            <h4 class="text-sm font-bold text-indigo-200">Настройки: GitHub токен и Cloudflare Worker</h4>
+                            <p class="text-xs text-indigo-300">Запазват се <strong>само локално в този браузър</strong> (localStorage) и никога не се качват в публичния код.</p>
                         </div>
                         <button onclick="toggleGithubSettingsPanel()" class="text-indigo-300 hover:text-white text-sm"><i class="fa-solid fa-xmark"></i></button>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="password" id="adminGithubTokenInput" placeholder="Въведете GitHub Personal Access Token (ghp_... / github_pat_...)" class="neon-input flex-1 rounded-lg px-3 py-2 text-xs">
+                        <input type="password" id="adminGithubTokenInput" placeholder="GitHub Personal Access Token (ghp_... / github_pat_...)" class="neon-input flex-1 rounded-lg px-3 py-2 text-xs">
                         <button onclick="saveAdminGithubToken()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold">Запази токена</button>
                         <button onclick="clearAdminGithubToken()" class="bg-white/10 border border-red-400/30 text-red-300 hover:bg-red-500/20 px-3 py-2 rounded-lg text-xs font-semibold">Изтрий</button>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2 pt-1 border-t border-indigo-400/20">
+                        <input type="url" id="adminWorkerUrlInput" placeholder="Cloudflare Worker URL (напр. https://onlineshop.xxx.workers.dev)" class="neon-input flex-1 rounded-lg px-3 py-2 text-xs">
+                        <button onclick="saveAdminWorkerUrl()" class="bg-sky-600 hover:bg-sky-700 text-white px-4 py-2 rounded-lg text-xs font-bold">Запази Worker URL</button>
                     </div>
                 </div>
 
@@ -459,6 +463,21 @@
                     <!-- Форма за добавяне/редакция -->
                     <div id="productFormContainer" class="hidden bg-white/5 p-5 rounded-xl border border-white/10 space-y-4">
                         <h4 id="formTitle" class="text-lg font-bold text-white">Добавяне на нов продукт</h4>
+
+                        <!-- Бързо извличане от линк (Jobalots и др.) -->
+                        <div class="bg-blue-950/50 border border-blue-400/25 rounded-xl p-3.5 space-y-2">
+                            <label for="importProductUrlInput" class="block text-xs font-bold text-sky-200">
+                                <i class="fa-solid fa-wand-magic-sparkles text-emagOrange mr-1"></i> Извлечи автоматично от линк (Jobalots и др.)
+                            </label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="url" id="importProductUrlInput" placeholder="Поставете линк към артикула (напр. https://jobalots.com/bg/products/...)" class="neon-input flex-1 rounded-xl px-3 py-2 text-xs sm:text-sm">
+                                <button id="importProductBtn" type="button" onclick="importProductFromUrl()" class="bg-emagOrange hover:bg-orange-600 text-white px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                    <i class="fa-solid fa-cloud-arrow-down"></i> Зареди данни
+                                </button>
+                            </div>
+                            <p id="importProductStatus" class="text-[11px] text-slate-400 hidden"></p>
+                        </div>
+
                         <form id="productForm" onsubmit="handleProductFormSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <input type="hidden" id="editProductId" value="">
                             <div>
@@ -518,7 +537,12 @@
                                 </label>
                             </div>
                             <div class="md:col-span-2 space-y-2">
-                                <label class="block text-xs font-bold text-slate-300">Снимки на продукта (до 3 URL адреса)</label>
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <label class="block text-xs font-bold text-slate-300">Снимки на продукта (до 3 URL адреса)</label>
+                                    <button id="encodeImagesBtn" type="button" onclick="encodeFormImages()" class="bg-white/10 hover:bg-emagBlue text-sky-200 hover:text-white border border-white/15 px-3 py-1 rounded-lg text-[11px] font-bold transition inline-flex items-center gap-1.5" title="Криптира адресите, за да не се вижда оригиналният сайт">
+                                        <i class="fa-solid fa-lock"></i> Кодирай снимките
+                                    </button>
+                                </div>
                                 <input type="url" id="formImage1" placeholder="Снимка 1 (задължителна) - https://..." required class="neon-input w-full p-2.5 rounded-xl text-sm">
                                 <input type="url" id="formImage2" placeholder="Снимка 2 (опционална) - https://..." class="neon-input w-full p-2.5 rounded-xl text-sm">
                                 <input type="url" id="formImage3" placeholder="Снимка 3 (опционална) - https://..." class="neon-input w-full p-2.5 rounded-xl text-sm">
