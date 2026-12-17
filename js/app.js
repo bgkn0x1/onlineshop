@@ -450,6 +450,23 @@ function getCategoryCount(categoryName) {
   return products.filter(p => p.category && p.category.trim().toLowerCase() === target).length;
 }
 
+function getCategoryPreviewImage(categoryName) {
+  const isClothing = categoryName === 'Облекло';
+  const target = categoryName.trim().toLowerCase();
+  const match = products.find(p => {
+    if (!p.category || !p.images || !p.images[0]) return false;
+    const catLower = p.category.trim().toLowerCase();
+    const inCat = isClothing ? clothingSubcategories.includes(catLower) : catLower === target;
+    return inCat && getStockStatus(p) === 'наличен';
+  }) || products.find(p => {
+    if (!p.category || !p.images || !p.images[0]) return false;
+    const catLower = p.category.trim().toLowerCase();
+    return isClothing ? clothingSubcategories.includes(catLower) : catLower === target;
+  });
+
+  return match ? getImageUrl(match.images[0]) : '';
+}
+
 function renderHomeView() {
   const availableCount = products.filter(p => getStockStatus(p) === 'наличен').length;
   const heroCounter = document.getElementById('heroAvailableCount');
@@ -457,8 +474,66 @@ function renderHomeView() {
     heroCounter.textContent = `${availableCount} налични артикула`;
   }
 
+  renderHeroShowcase();
   renderFeaturedProducts();
   renderHomeCategories();
+}
+
+function renderHeroShowcase() {
+  const container = document.getElementById('heroVisualShowcase');
+  if (!container) return;
+
+  const available = products.filter(p => getStockStatus(p) === 'наличен' && p.images && p.images[0]);
+  const topDeals = [...available]
+    .sort((a, b) => {
+      const pDiff = (b.priority ? 1 : 0) - (a.priority ? 1 : 0);
+      if (pDiff !== 0) return pDiff;
+      return getDiscountPercent(b) - getDiscountPercent(a);
+    })
+    .slice(0, 3);
+
+  if (topDeals.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const main = topDeals[0];
+  const rest = topDeals.slice(1);
+  const mainDisc = getDiscountPercent(main);
+
+  container.innerHTML = `
+    <div onclick="openProductModal(${main.id})" class="group relative rounded-2xl overflow-hidden border border-white/15 bg-white/5 cursor-pointer h-56 sm:h-64 flex flex-col justify-end shadow-xl">
+      <div class="absolute inset-0 bg-white/95 p-3 flex items-center justify-center">
+        <img src="${escapeHtml(getImageUrl(main.images[0]))}" alt="${escapeHtml(main.title)}" class="object-contain h-full w-full group-hover:scale-105 transition duration-300">
+      </div>
+      <div class="absolute inset-0 category-photo-overlay"></div>
+      ${mainDisc > 0 ? `<span class="absolute top-2.5 left-2.5 bg-emagOrange text-white text-[11px] font-black px-2 py-0.5 rounded-md shadow">-${mainDisc}%</span>` : ''}
+      <div class="relative z-10 p-3 space-y-0.5">
+        <div class="text-[11px] font-semibold text-sky-300 truncate">${escapeHtml(main.category)}</div>
+        <div class="text-xs font-bold text-white line-clamp-2 leading-snug">${escapeHtml(main.title)}</div>
+        <div class="text-sm font-black text-emagOrange pt-0.5">${getActivePrice(main).toFixed(2)} €</div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-3">
+      ${rest.map(item => {
+        const disc = getDiscountPercent(item);
+        return `
+          <div onclick="openProductModal(${item.id})" class="group relative rounded-2xl overflow-hidden border border-white/15 bg-white/5 cursor-pointer h-[106px] sm:h-[122px] flex items-center gap-3 p-2.5 hover:border-sky-400/50 transition">
+            <div class="relative w-20 h-full rounded-xl bg-white/95 p-1.5 flex items-center justify-center flex-shrink-0 overflow-hidden">
+              <img src="${escapeHtml(getImageUrl(item.images[0]))}" alt="${escapeHtml(item.title)}" class="object-contain h-full w-full group-hover:scale-105 transition duration-300">
+              ${disc > 0 ? `<span class="absolute top-1 left-1 bg-emagOrange text-white text-[10px] font-black px-1.5 py-0.5 rounded">-${disc}%</span>` : ''}
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-[10px] font-semibold text-sky-400 truncate">${escapeHtml(item.category)}</div>
+              <div class="text-xs font-bold text-white line-clamp-2 leading-snug">${escapeHtml(item.title)}</div>
+              <div class="text-xs font-black text-emagOrange">${getActivePrice(item).toFixed(2)} €</div>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
 }
 
 function renderFeaturedProducts() {
@@ -490,30 +565,37 @@ function renderHomeCategories() {
 
   grid.innerHTML = categoriesStructure.map(cat => {
     const count = getCategoryCount(cat.name);
+    const previewImg = getCategoryPreviewImage(cat.name);
     const hasSubs = cat.subcategories && cat.subcategories.length > 0;
     const subChips = hasSubs
       ? `<div class="flex flex-wrap gap-1 pt-1">
            ${cat.subcategories.filter(s => !s.startsWith('Всичко')).map(sub => `
-             <span onclick="event.stopPropagation(); showCatalogView(); filterByCategory('${escapeHtml(sub)}');" class="bg-black/25 hover:bg-white hover:text-blue-900 transition px-2 py-0.5 rounded text-[10px] font-semibold">
+             <span onclick="event.stopPropagation(); showCatalogView(); filterByCategory('${escapeHtml(sub)}');" class="bg-white/15 hover:bg-emagOrange text-white transition px-2 py-0.5 rounded-md text-[10px] font-semibold backdrop-blur-sm">
                ${escapeHtml(sub)}
              </span>
            `).join('')}
          </div>`
-      : `<p class="text-[11px] ${cat.subTextColor || 'text-white/80'} mt-2 flex items-center gap-1 group-hover:underline">
+      : `<p class="text-[11px] text-sky-300 mt-1 flex items-center gap-1 group-hover:underline">
            ${count} артикула <i class="fa-solid fa-chevron-right text-[9px]"></i>
          </p>`;
 
     return `
-      <div onclick="showCatalogView(); filterByCategory('${escapeHtml(cat.name)}');" class="group relative overflow-hidden rounded-2xl bg-gradient-to-br ${cat.gradient} text-white p-5 h-48 sm:h-52 flex flex-col justify-between shadow-md cursor-pointer hover:shadow-xl hover:-translate-y-1 transition duration-300 ${cat.spanClass || ''}">
-        <i class="fa-solid ${cat.icon} text-5xl sm:text-6xl opacity-15 absolute right-3 bottom-3 group-hover:scale-125 group-hover:-rotate-6 transition duration-300"></i>
+      <div onclick="showCatalogView(); filterByCategory('${escapeHtml(cat.name)}');" class="category-photo-card group p-4 sm:p-5 h-48 sm:h-52 flex flex-col justify-between cursor-pointer ${cat.spanClass || ''}">
+        ${previewImg
+          ? `<div class="absolute inset-0 bg-white/95"><img src="${escapeHtml(previewImg)}" alt="${escapeHtml(cat.name)}" loading="lazy" class="w-full h-full object-cover"></div>`
+          : `<div class="absolute inset-0 bg-gradient-to-br ${cat.gradient}"></div>`
+        }
+        <div class="category-photo-overlay absolute inset-0"></div>
+
         <div class="flex items-center justify-between gap-2 relative z-10">
-          <span class="bg-white/20 backdrop-blur-md px-2.5 py-0.5 rounded-full text-[10px] font-bold w-fit border border-white/20">
-            ${escapeHtml(cat.badge)}
+          <span class="bg-black/55 backdrop-blur-md text-white px-2.5 py-0.5 rounded-full text-[10px] font-bold border border-white/15 inline-flex items-center gap-1.5">
+            <i class="fa-solid ${cat.icon} text-emagOrange"></i> ${escapeHtml(cat.badge)}
           </span>
-          ${hasSubs ? `<span class="text-[10px] font-bold bg-black/20 px-2 py-0.5 rounded-full">${count}</span>` : ''}
+          <span class="text-[10px] font-bold bg-black/55 backdrop-blur-md text-sky-200 px-2 py-0.5 rounded-full border border-white/15">${count}</span>
         </div>
+
         <div class="relative z-10 space-y-1">
-          <h3 class="text-lg sm:text-xl font-black leading-tight">${escapeHtml(cat.name)}</h3>
+          <h3 class="text-lg sm:text-xl font-black text-white leading-tight drop-shadow">${escapeHtml(cat.name)}</h3>
           ${subChips}
         </div>
       </div>
@@ -526,7 +608,7 @@ function renderCategoryDropdownMenu() {
   if (!container) return;
 
   let html = `
-    <a href="javascript:void(0)" onclick="filterByCategory('Всички'); closeCategoryDropdown();" class="block px-4 py-2.5 text-sm hover:bg-gray-100 font-semibold transition border-b">
+    <a href="javascript:void(0)" onclick="filterByCategory('Всички'); closeCategoryDropdown();" class="block px-4 py-2.5 text-sm text-white hover:bg-white/10 font-semibold transition border-b border-white/10">
       <i class="fa-solid fa-house mr-2 text-emagOrange"></i> Всички продукти
     </a>
   `;
@@ -535,19 +617,19 @@ function renderCategoryDropdownMenu() {
     const hasSubs = cat.subcategories && cat.subcategories.length > 0;
     if (hasSubs) {
       html += `
-        <div class="border-b border-gray-50 last:border-b-0">
-          <div onclick="toggleSubmenu(event, 'sub-${index}')" class="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-gray-100 cursor-pointer transition select-none font-medium text-gray-800">
+        <div class="border-b border-white/5 last:border-b-0">
+          <div onclick="toggleSubmenu(event, 'sub-${index}')" class="flex items-center justify-between px-4 py-2.5 text-sm hover:bg-white/10 cursor-pointer transition select-none font-medium text-slate-200">
             <div class="flex items-center gap-2">
-              <i class="fa-solid ${cat.icon} text-gray-400 w-5"></i>
+              <i class="fa-solid ${cat.icon} text-sky-400 w-5"></i>
               <span>${escapeHtml(cat.name)}</span>
             </div>
-            <i id="arrow-${index}" class="fa-solid fa-chevron-right text-xs text-gray-400 transition-transform duration-200"></i>
+            <i id="arrow-${index}" class="fa-solid fa-chevron-right text-xs text-slate-400 transition-transform duration-200"></i>
           </div>
-          <div id="sub-${index}" class="hidden bg-gray-50 py-1 pl-8 pr-2 space-y-1">
+          <div id="sub-${index}" class="hidden bg-slate-950/60 py-1 pl-8 pr-2 space-y-1">
             ${cat.subcategories.map(sub => {
               const target = sub.startsWith('Всичко от') ? cat.name : sub;
               return `
-                <a href="javascript:void(0)" onclick="filterByCategory('${escapeHtml(target)}'); closeCategoryDropdown();" class="block py-1.5 px-2 text-xs text-gray-600 hover:text-emagBlue hover:bg-gray-100 rounded transition font-medium">
+                <a href="javascript:void(0)" onclick="filterByCategory('${escapeHtml(target)}'); closeCategoryDropdown();" class="block py-1.5 px-2 text-xs text-slate-300 hover:text-white hover:bg-white/10 rounded transition font-medium">
                   ${escapeHtml(sub)}
                 </a>
               `;
@@ -557,9 +639,9 @@ function renderCategoryDropdownMenu() {
       `;
     } else {
       html += `
-        <div class="border-b border-gray-50 last:border-b-0">
-          <a href="javascript:void(0)" onclick="filterByCategory('${escapeHtml(cat.name)}'); closeCategoryDropdown();" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-gray-100 transition text-gray-800 font-medium">
-            <i class="fa-solid ${cat.icon} text-gray-400 w-5"></i>
+        <div class="border-b border-white/5 last:border-b-0">
+          <a href="javascript:void(0)" onclick="filterByCategory('${escapeHtml(cat.name)}'); closeCategoryDropdown();" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-white/10 transition text-slate-200 font-medium">
+            <i class="fa-solid ${cat.icon} text-sky-400 w-5"></i>
             <span>${escapeHtml(cat.name)}</span>
           </a>
         </div>
@@ -780,8 +862,8 @@ function renderCategoryChips() {
     return `
       <button onclick="filterByCategory('${escapeHtml(name)}')" class="flex-shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition border ${
         active
-          ? 'bg-emagBlue text-white border-emagBlue shadow-sm'
-          : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-100'
+          ? 'bg-emagBlue text-white border-emagBlue shadow-md'
+          : 'bg-white/5 text-slate-300 border-white/15 hover:bg-white/15 hover:text-white'
       }">
         ${escapeHtml(name)}
       </button>
@@ -833,38 +915,38 @@ function renderProductCardHtml(p) {
   const displayImg = getImageUrl(mainImage);
 
   return `
-    <div onclick="openProductModal(${p.id})" class="product-card bg-white rounded-2xl shadow-sm p-3 sm:p-4 flex flex-col justify-between relative border border-gray-100 group cursor-pointer">
+    <div onclick="openProductModal(${p.id})" class="product-card rounded-2xl p-3 sm:p-4 flex flex-col justify-between relative group cursor-pointer">
       <!-- Горни баджове -->
       <div class="absolute top-2.5 left-2.5 z-10 flex flex-col gap-1 pointer-events-none">
-        ${p.priority && isAdminLoggedIn ? `<span class="bg-amber-400 text-white text-[10px] font-black px-2 py-0.5 rounded-md flex items-center gap-1 shadow-sm"><i class="fa-solid fa-star"></i> Приоритетен</span>` : ''}
+        ${p.priority && isAdminLoggedIn ? `<span class="bg-amber-400 text-slate-950 text-[10px] font-black px-2 py-0.5 rounded-md flex items-center gap-1 shadow-sm"><i class="fa-solid fa-star"></i> Приоритетен</span>` : ''}
         ${hasDiscount ? `<span class="bg-emagOrange text-white text-[10px] sm:text-xs font-black px-2 py-0.5 rounded-md shadow-sm">-${discountPercent}%</span>` : ''}
         ${isSoldOut
-          ? `<span class="bg-gray-800/90 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md">Изчерпан</span>`
-          : `<span class="bg-emerald-600 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md">Наличен</span>`
+          ? `<span class="bg-slate-900/90 text-slate-200 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md border border-white/10">Изчерпан</span>`
+          : `<span class="bg-emerald-600 text-white text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded-md shadow-sm">Наличен</span>`
         }
       </div>
 
       <!-- Бързи бутони горе вдясно -->
       <div class="absolute top-2.5 right-2.5 z-10 flex items-center gap-1">
         ${isAdminLoggedIn ? `
-          <button onclick="event.stopPropagation(); toggleProductPriority(${p.id})" title="${p.priority ? 'Премахни приоритет' : 'Отбележи приоритетен'}" class="${p.priority ? 'bg-amber-400 hover:bg-amber-500' : 'bg-gray-500 hover:bg-gray-600'} text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition">
+          <button onclick="event.stopPropagation(); toggleProductPriority(${p.id})" title="${p.priority ? 'Премахни приоритет' : 'Отбележи приоритетен'}" class="${p.priority ? 'bg-amber-400 hover:bg-amber-500 text-slate-950' : 'bg-slate-700 hover:bg-slate-600 text-white'} w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition">
             <i class="fa-solid fa-star"></i>
           </button>
           <button onclick="event.stopPropagation(); openEditProductFormDirect(${p.id})" title="Редактирай" class="bg-blue-600 hover:bg-blue-700 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow transition">
             <i class="fa-solid fa-pen"></i>
           </button>
         ` : ''}
-        <button onclick="event.stopPropagation(); copyProductLink(${p.id}, this)" title="Копирай директен линк" class="bg-white/95 hover:bg-emagBlue hover:text-white text-gray-600 w-7 h-7 rounded-full flex items-center justify-center text-xs shadow border border-gray-200 transition">
+        <button onclick="event.stopPropagation(); copyProductLink(${p.id}, this)" title="Копирай директен линк" class="bg-slate-900/85 hover:bg-emagBlue text-white w-7 h-7 rounded-full flex items-center justify-center text-xs shadow border border-white/20 transition">
           <i class="fa-solid fa-link"></i>
         </button>
       </div>
 
       <!-- Снимка -->
-      <div class="relative w-full h-40 sm:h-48 mb-3 overflow-hidden rounded-xl flex items-center justify-center bg-slate-50">
-        <img src="${escapeHtml(displayImg)}" alt="${escapeHtml(p.title)}" loading="lazy" onerror="this.src='https://via.placeholder.com/400x400?text=%D0%91%D0%B5%D0%B7+%D1%81%D0%BD%D0%B8%D0%BC%D0%BA%D0%B0'" class="object-cover h-full w-full group-hover:scale-105 transition duration-300 ${isSoldOut ? 'grayscale opacity-60' : ''}">
+      <div class="relative w-full h-40 sm:h-48 mb-3 overflow-hidden rounded-xl flex items-center justify-center bg-white/95 p-2">
+        <img src="${escapeHtml(displayImg)}" alt="${escapeHtml(p.title)}" loading="lazy" onerror="this.src='https://via.placeholder.com/400x400?text=%D0%91%D0%B5%D0%B7+%D1%81%D0%BD%D0%B8%D0%BC%D0%BA%D0%B0'" class="object-contain h-full w-full group-hover:scale-105 transition duration-300 ${isSoldOut ? 'grayscale opacity-60' : ''}">
         ${isAdminLoggedIn && (p.shipment || p.itemNumber) ? `
           <div class="absolute bottom-2 left-2 right-2 flex justify-center pointer-events-none">
-            <div class="bg-black/75 text-white text-[10px] px-2 py-1 rounded-lg text-center backdrop-blur-sm">
+            <div class="bg-black/80 text-white text-[10px] px-2 py-1 rounded-lg text-center backdrop-blur-sm">
               ${p.shipment ? `<span>Пратка: <b>${escapeHtml(p.shipment)}</b></span>` : ''}
               ${p.shipment && p.itemNumber ? ' • ' : ''}
               ${p.itemNumber ? `<span>№: <b>${escapeHtml(p.itemNumber)}</b></span>` : ''}
@@ -875,24 +957,24 @@ function renderProductCardHtml(p) {
 
       <!-- Информация -->
       <div class="space-y-1.5 mb-3 flex-grow ${isSoldOut ? 'opacity-65' : ''}">
-        <div class="flex items-center justify-between gap-1 text-[10px] sm:text-xs text-gray-500">
-          <span class="truncate font-medium text-emagBlue">${escapeHtml(p.category || '')}</span>
-          ${p.size ? `<span class="bg-slate-100 text-gray-700 px-1.5 py-0.5 rounded font-semibold flex-shrink-0">Размер: ${escapeHtml(p.size)}</span>` : ''}
+        <div class="flex items-center justify-between gap-1 text-[10px] sm:text-xs">
+          <span class="truncate font-semibold text-sky-400">${escapeHtml(p.category || '')}</span>
+          ${p.size ? `<span class="bg-white/10 text-slate-200 px-1.5 py-0.5 rounded font-semibold flex-shrink-0">Размер: ${escapeHtml(p.size)}</span>` : ''}
         </div>
-        <h3 class="font-bold text-gray-900 text-xs sm:text-sm line-clamp-2 leading-snug">${escapeHtml(p.title)}</h3>
-        ${p.description ? `<p class="text-[11px] text-gray-500 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
+        <h3 class="font-bold text-white text-xs sm:text-sm line-clamp-2 leading-snug">${escapeHtml(p.title)}</h3>
+        ${p.description ? `<p class="text-[11px] text-slate-400 line-clamp-2">${escapeHtml(p.description)}</p>` : ''}
       </div>
 
       <!-- Цена и действие -->
-      <div class="border-t border-gray-100 pt-2.5 mt-auto flex items-end justify-between gap-2">
+      <div class="border-t border-white/10 pt-2.5 mt-auto flex items-end justify-between gap-2">
         <div class="${isSoldOut ? 'opacity-60' : ''}">
-          ${hasDiscount ? `<div class="text-[10px] sm:text-xs text-gray-400 line-through">${regularPrice.toFixed(2)} €</div>` : '<div class="h-3.5"></div>'}
-          <div class="text-base sm:text-xl font-black text-gray-900">${activePrice.toFixed(2)} €</div>
+          ${hasDiscount ? `<div class="text-[10px] sm:text-xs text-slate-400 line-through">${regularPrice.toFixed(2)} €</div>` : '<div class="h-3.5"></div>'}
+          <div class="text-base sm:text-xl font-black text-white">${activePrice.toFixed(2)} €</div>
         </div>
         ${isSoldOut ? `
-          <span class="text-[11px] font-bold text-gray-400 px-2.5 py-1.5 bg-gray-100 rounded-xl">Продаден</span>
+          <span class="text-[11px] font-bold text-slate-400 px-2.5 py-1.5 bg-white/5 border border-white/10 rounded-xl">Продаден</span>
         ` : `
-          <button onclick="event.stopPropagation(); addToCart(${p.id})" title="Добави в количката" class="bg-emagBlue hover:bg-blue-700 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-sm transition inline-flex items-center gap-1.5">
+          <button onclick="event.stopPropagation(); addToCart(${p.id})" title="Добави в количката" class="bg-emagBlue hover:bg-blue-600 text-white px-3 py-2 rounded-xl text-xs font-bold shadow-md transition inline-flex items-center gap-1.5">
             <i class="fa-solid fa-cart-plus"></i>
             <span class="hidden sm:inline">Купи</span>
           </button>
@@ -916,10 +998,10 @@ function renderCatalog() {
 
   if (paginatedItems.length === 0) {
     grid.innerHTML = `
-      <div class="col-span-full bg-white rounded-2xl border border-gray-100 p-10 text-center space-y-3">
-        <i class="fa-solid fa-box-open text-4xl text-gray-300"></i>
-        <p class="text-gray-600 font-semibold">Няма намерени продукти по тези критерии.</p>
-        <button onclick="resetAllFilters()" class="inline-flex items-center gap-1.5 bg-emagBlue text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-blue-700 transition">
+      <div class="col-span-full glass-panel rounded-2xl p-10 text-center space-y-3">
+        <i class="fa-solid fa-box-open text-4xl text-slate-500"></i>
+        <p class="text-slate-300 font-semibold">Няма намерени продукти по тези критерии.</p>
+        <button onclick="resetAllFilters()" class="inline-flex items-center gap-1.5 bg-emagBlue text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-blue-600 transition">
           <i class="fa-solid fa-rotate-left"></i> Изчисти филтрите
         </button>
       </div>
@@ -948,8 +1030,8 @@ function renderPagination() {
     html += `
       <button onclick="changePage(${i})" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
         i === currentPage
-          ? 'bg-emagBlue text-white shadow-sm'
-          : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-100'
+          ? 'bg-emagBlue text-white shadow-md'
+          : 'bg-white/5 border border-white/15 text-slate-300 hover:bg-white/15 hover:text-white'
       }">
         ${i}
       </button>
@@ -988,35 +1070,35 @@ function openProductModal(productId, updateUrl = true) {
     .slice(0, 4);
 
   const thumbnailsHTML = proxyImages.map((proxyImg, idx) => `
-    <img src="${escapeHtml(proxyImg)}" onclick="selectModalImage(${idx})" data-thumb-idx="${idx}" class="modal-thumb w-16 h-16 object-cover rounded-xl cursor-pointer border-2 ${idx === 0 ? 'border-emagBlue' : 'border-gray-200'} hover:border-emagBlue transition flex-shrink-0">
+    <img src="${escapeHtml(proxyImg)}" onclick="selectModalImage(${idx})" data-thumb-idx="${idx}" class="modal-thumb w-16 h-16 object-cover rounded-xl cursor-pointer border-2 bg-white/95 ${idx === 0 ? 'border-emagBlue' : 'border-white/15'} hover:border-emagBlue transition flex-shrink-0">
   `).join('');
 
   let descriptionHTML = '';
   if (product.description) {
-    descriptionHTML += `<div class="text-sm text-gray-700 mt-3 leading-relaxed">${escapeHtml(product.description)}</div>`;
+    descriptionHTML += `<div class="text-sm text-slate-300 mt-3 leading-relaxed">${escapeHtml(product.description)}</div>`;
   }
   if (product.details && product.details.trim() !== '') {
     descriptionHTML += `
-      <div class="mt-4 pt-3 border-t border-gray-200">
-        <h4 class="font-bold text-gray-900 text-sm mb-1.5">Подробно описание:</h4>
-        <p class="text-sm text-gray-600 leading-relaxed whitespace-pre-line">${escapeHtml(product.details)}</p>
+      <div class="mt-4 pt-3 border-t border-white/10">
+        <h4 class="font-bold text-white text-sm mb-1.5">Подробно описание:</h4>
+        <p class="text-sm text-slate-300 leading-relaxed whitespace-pre-line">${escapeHtml(product.details)}</p>
       </div>
     `;
   }
   if (!descriptionHTML) {
-    descriptionHTML = '<div class="text-sm text-gray-400 mt-3 italic">Няма въведено описание.</div>';
+    descriptionHTML = '<div class="text-sm text-slate-500 mt-3 italic">Няма въведено описание.</div>';
   }
 
   const similarHTML = similarProducts.length > 0 ? `
-    <div class="mt-4 pt-6 border-t border-gray-200 w-full">
-      <h4 class="font-bold text-gray-900 text-base mb-3">Сходни артикули</h4>
+    <div class="mt-4 pt-6 border-t border-white/10 w-full">
+      <h4 class="font-bold text-white text-base mb-3">Сходни артикули</h4>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         ${similarProducts.map(sim => {
           const simImg = sim.images && sim.images[0] ? sim.images[0] : '';
           return `
-            <div onclick="openProductModal(${sim.id})" class="bg-slate-50 p-2.5 rounded-xl border border-gray-100 hover:shadow-md transition cursor-pointer flex flex-col justify-between">
-              <img src="${escapeHtml(getImageUrl(simImg))}" class="w-full h-24 object-cover rounded-lg mb-2">
-              <div class="text-xs font-semibold text-gray-800 line-clamp-1">${escapeHtml(sim.title)}</div>
+            <div onclick="openProductModal(${sim.id})" class="bg-white/5 p-2.5 rounded-xl border border-white/10 hover:border-sky-400/50 transition cursor-pointer flex flex-col justify-between">
+              <div class="bg-white/95 rounded-lg p-1 mb-2"><img src="${escapeHtml(getImageUrl(simImg))}" class="w-full h-24 object-contain rounded"></div>
+              <div class="text-xs font-semibold text-white line-clamp-1">${escapeHtml(sim.title)}</div>
               <div class="text-xs font-black text-emagOrange mt-1">${getActivePrice(sim).toFixed(2)} €</div>
             </div>
           `;
@@ -1033,20 +1115,20 @@ function openProductModal(productId, updateUrl = true) {
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
       <!-- Галерия -->
       <div class="space-y-3">
-        <div id="modalImageStage" class="relative h-72 sm:h-80 bg-slate-50 rounded-2xl overflow-hidden flex items-center justify-center border border-gray-200 cursor-zoom-in select-none" onclick="openLightbox(lightboxIndex)">
+        <div id="modalImageStage" class="relative h-72 sm:h-80 bg-white/95 rounded-2xl overflow-hidden flex items-center justify-center border border-white/15 cursor-zoom-in select-none" onclick="openLightbox(lightboxIndex)">
           <img id="mainModalImg" src="${escapeHtml(proxyImages[0])}" alt="${escapeHtml(product.title)}" class="object-contain h-full w-full p-2 ${isSold ? 'grayscale opacity-60' : ''}">
           ${hasDiscount ? `<span class="absolute top-3 left-3 bg-emagOrange text-white text-xs font-black px-2.5 py-1 rounded-lg shadow">-${discountPercent}%</span>` : ''}
           ${hasMultipleImgs ? `
-            <button type="button" onclick="event.stopPropagation(); stepModalImage(-1)" aria-label="Предишна снимка" class="absolute left-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-gray-800 w-8 h-8 rounded-full shadow flex items-center justify-center text-xs transition">
+            <button type="button" onclick="event.stopPropagation(); stepModalImage(-1)" aria-label="Предишна снимка" class="absolute left-2 top-1/2 -translate-y-1/2 bg-slate-900/80 hover:bg-slate-900 text-white w-8 h-8 rounded-full shadow flex items-center justify-center text-xs transition">
               <i class="fa-solid fa-chevron-left"></i>
             </button>
-            <button type="button" onclick="event.stopPropagation(); stepModalImage(1)" aria-label="Следваща снимка" class="absolute right-2 top-1/2 -translate-y-1/2 bg-white/90 hover:bg-white text-gray-800 w-8 h-8 rounded-full shadow flex items-center justify-center text-xs transition">
+            <button type="button" onclick="event.stopPropagation(); stepModalImage(1)" aria-label="Следваща снимка" class="absolute right-2 top-1/2 -translate-y-1/2 bg-slate-900/80 hover:bg-slate-900 text-white w-8 h-8 rounded-full shadow flex items-center justify-center text-xs transition">
               <i class="fa-solid fa-chevron-right"></i>
             </button>
-            <span id="modalImageCounter" class="absolute bottom-2.5 right-2.5 bg-black/70 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">1 / ${proxyImages.length}</span>
+            <span id="modalImageCounter" class="absolute bottom-2.5 right-2.5 bg-slate-900/80 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full">1 / ${proxyImages.length}</span>
           ` : ''}
           ${isAdminLoggedIn && (product.shipment || product.itemNumber) ? `
-            <div class="absolute bottom-3 left-3 bg-black/75 text-white text-xs px-3 py-1.5 rounded-lg backdrop-blur-sm">
+            <div class="absolute bottom-3 left-3 bg-black/80 text-white text-xs px-3 py-1.5 rounded-lg backdrop-blur-sm">
               ${product.shipment ? `<span>Пратка: <b>${escapeHtml(product.shipment)}</b></span>` : ''}
               ${product.shipment && product.itemNumber ? ' • ' : ''}
               ${product.itemNumber ? `<span>№: <b>${escapeHtml(product.itemNumber)}</b></span>` : ''}
@@ -1062,30 +1144,30 @@ function openProductModal(productId, updateUrl = true) {
       <div class="flex flex-col justify-between gap-4">
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs bg-blue-50 text-emagBlue px-3 py-1 rounded-full font-bold">${escapeHtml(product.category)}</span>
-            <span class="text-xs px-3 py-1 rounded-full font-bold ${isSold ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-700'}">
+            <span class="text-xs bg-blue-500/20 text-sky-300 border border-blue-400/30 px-3 py-1 rounded-full font-bold">${escapeHtml(product.category)}</span>
+            <span class="text-xs px-3 py-1 rounded-full font-bold ${isSold ? 'bg-red-500/20 text-red-300 border border-red-400/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'}">
               ${isSold ? 'Изчерпан' : 'Наличен'}
             </span>
           </div>
 
-          <h2 class="text-xl sm:text-2xl font-black text-gray-900 mt-3 leading-snug">${escapeHtml(product.title)}</h2>
-          ${product.size ? `<div class="text-sm text-gray-600 mt-1.5">Размер: <span class="font-bold text-gray-900">${escapeHtml(product.size)}</span></div>` : ''}
+          <h2 class="text-xl sm:text-2xl font-black text-white mt-3 leading-snug">${escapeHtml(product.title)}</h2>
+          ${product.size ? `<div class="text-sm text-slate-400 mt-1.5">Размер: <span class="font-bold text-white">${escapeHtml(product.size)}</span></div>` : ''}
 
           ${descriptionHTML}
         </div>
 
         <div class="space-y-3 pt-2">
           <!-- Ценова кутия -->
-          <div class="bg-slate-50 p-4 rounded-2xl border border-gray-200 flex flex-wrap items-center justify-between gap-3">
+          <div class="bg-white/5 p-4 rounded-2xl border border-white/10 flex flex-wrap items-center justify-between gap-3">
             <div class="min-w-0">
-              ${hasDiscount ? `<div class="text-xs text-gray-400 line-through whitespace-nowrap">${regularPrice.toFixed(2)} €</div>` : ''}
-              <div class="text-2xl sm:text-3xl font-black text-gray-900 whitespace-nowrap">${activePrice.toFixed(2)} €</div>
-              ${savings ? `<div class="text-xs font-bold text-emerald-600">Спестявате ${savings} €</div>` : ''}
+              ${hasDiscount ? `<div class="text-xs text-slate-400 line-through whitespace-nowrap">${regularPrice.toFixed(2)} €</div>` : ''}
+              <div class="text-2xl sm:text-3xl font-black text-white whitespace-nowrap">${activePrice.toFixed(2)} €</div>
+              ${savings ? `<div class="text-xs font-bold text-emerald-400">Спестявате ${savings} €</div>` : ''}
             </div>
 
             ${!isSold ? `
               <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-                <button onclick="addToCart(${product.id})" class="flex-1 sm:flex-initial bg-emagBlue hover:bg-blue-700 text-white px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+                <button onclick="addToCart(${product.id})" class="flex-1 sm:flex-initial bg-emagBlue hover:bg-blue-600 text-white px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
                   <i class="fa-solid fa-cart-plus"></i> В количката
                 </button>
                 <button onclick="quickOrderProduct(${product.id})" class="flex-1 sm:flex-initial bg-emagOrange hover:bg-orange-600 text-white px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow transition inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
@@ -1093,16 +1175,16 @@ function openProductModal(productId, updateUrl = true) {
                 </button>
               </div>
             ` : `
-              <span class="px-4 py-2 rounded-xl bg-gray-200 text-gray-600 text-xs font-bold">Артикулът е продаден</span>
+              <span class="px-4 py-2 rounded-xl bg-white/10 text-slate-300 text-xs font-bold">Артикулът е продаден</span>
             `}
           </div>
 
           <!-- Панел за копиране на линк към артикула -->
-          <div class="bg-blue-50/70 border border-blue-100 rounded-2xl p-3 space-y-2">
-            <div class="text-xs font-bold text-gray-700 flex items-center gap-1.5">
-              <i class="fa-solid fa-link text-emagBlue"></i> Изпрати този артикул на приятел:
+          <div class="bg-blue-950/50 border border-blue-400/25 rounded-2xl p-3 space-y-2">
+            <div class="text-xs font-bold text-sky-200 flex items-center gap-1.5">
+              <i class="fa-solid fa-link text-sky-400"></i> Изпрати този артикул на приятел:
             </div>
-            <button onclick="copyProductLink(${product.id}, this)" data-label="true" class="w-full bg-white hover:bg-emagBlue hover:text-white text-gray-800 border border-blue-200 px-3 py-2.5 rounded-xl text-xs font-bold transition inline-flex items-center justify-center gap-1.5 shadow-sm">
+            <button onclick="copyProductLink(${product.id}, this)" data-label="true" class="w-full bg-white/10 hover:bg-emagBlue text-white border border-white/15 px-3 py-2.5 rounded-xl text-xs font-bold transition inline-flex items-center justify-center gap-1.5">
               <i class="fa-regular fa-copy"></i> <span>Копирай линк към артикула</span>
             </button>
           </div>
@@ -1166,7 +1248,7 @@ function selectModalImage(index) {
 
   document.querySelectorAll('.modal-thumb').forEach((el, i) => {
     el.classList.toggle('border-emagBlue', i === index);
-    el.classList.toggle('border-gray-200', i !== index);
+    el.classList.toggle('border-white/15', i !== index);
   });
 }
 
@@ -1289,10 +1371,10 @@ function updateCartUI() {
   if (items.length === 0) {
     footer.classList.add('hidden');
     container.innerHTML = `
-      <div class="h-full flex flex-col items-center justify-center text-center py-12 text-gray-400 space-y-3">
-        <i class="fa-solid fa-cart-shopping text-5xl text-gray-200"></i>
-        <p class="text-sm font-semibold text-gray-600">Количката е празна</p>
-        <p class="text-xs text-gray-400 max-w-xs">Разгледайте каталога и добавете артикулите, които ви харесват.</p>
+      <div class="h-full flex flex-col items-center justify-center text-center py-12 text-slate-400 space-y-3">
+        <i class="fa-solid fa-cart-shopping text-5xl text-slate-600"></i>
+        <p class="text-sm font-semibold text-slate-200">Количката е празна</p>
+        <p class="text-xs text-slate-400 max-w-xs">Разгледайте каталога и добавете артикулите, които ви харесват.</p>
       </div>
     `;
     return;
@@ -1311,18 +1393,18 @@ function updateCartUI() {
     const img = product.images && product.images[0] ? getImageUrl(product.images[0]) : '';
 
     return `
-      <div class="flex gap-3 bg-white border border-gray-100 p-3 rounded-xl shadow-sm">
-        <img src="${escapeHtml(img)}" onclick="closeCartDrawer(); openProductModal(${product.id})" class="w-16 h-16 object-cover rounded-lg cursor-pointer bg-slate-50 flex-shrink-0">
+      <div class="flex gap-3 bg-white/5 border border-white/10 p-3 rounded-xl">
+        <img src="${escapeHtml(img)}" onclick="closeCartDrawer(); openProductModal(${product.id})" class="w-16 h-16 object-contain rounded-lg cursor-pointer bg-white/95 p-1 flex-shrink-0">
         <div class="flex-1 min-w-0">
-          <h4 onclick="closeCartDrawer(); openProductModal(${product.id})" class="text-xs font-bold text-gray-900 line-clamp-2 cursor-pointer hover:text-emagBlue">${escapeHtml(product.title)}</h4>
+          <h4 onclick="closeCartDrawer(); openProductModal(${product.id})" class="text-xs font-bold text-white line-clamp-2 cursor-pointer hover:text-sky-300">${escapeHtml(product.title)}</h4>
           <div class="text-xs font-black text-emagOrange mt-1">${active.toFixed(2)} €</div>
           <div class="flex items-center justify-between mt-2">
-            <div class="inline-flex items-center border rounded-lg bg-slate-50">
-              <button onclick="updateCartQty(${product.id}, -1)" class="px-2 py-0.5 text-xs font-bold hover:bg-gray-200 rounded-l-lg">-</button>
+            <div class="inline-flex items-center border border-white/15 rounded-lg bg-white/5 text-white">
+              <button onclick="updateCartQty(${product.id}, -1)" class="px-2 py-0.5 text-xs font-bold hover:bg-white/15 rounded-l-lg">-</button>
               <span class="px-2.5 text-xs font-bold">${qty}</span>
-              <button onclick="updateCartQty(${product.id}, 1)" class="px-2 py-0.5 text-xs font-bold hover:bg-gray-200 rounded-r-lg">+</button>
+              <button onclick="updateCartQty(${product.id}, 1)" class="px-2 py-0.5 text-xs font-bold hover:bg-white/15 rounded-r-lg">+</button>
             </div>
-            <button onclick="removeFromCart(${product.id})" class="text-xs text-red-500 hover:text-red-700 p-1" title="Премахни">
+            <button onclick="removeFromCart(${product.id})" class="text-xs text-red-400 hover:text-red-300 p-1" title="Премахни">
               <i class="fa-solid fa-trash"></i>
             </button>
           </div>
@@ -1370,14 +1452,14 @@ function openCheckoutModal(isQuickOrder = false) {
     total += linePrice;
     return `
       <div class="flex items-center justify-between gap-2">
-        <span class="truncate font-semibold text-gray-800">${qty} × ${escapeHtml(product.title)}</span>
-        <span class="font-bold text-gray-900 flex-shrink-0">${linePrice.toFixed(2)} €</span>
+        <span class="truncate font-semibold text-slate-200">${qty} × ${escapeHtml(product.title)}</span>
+        <span class="font-bold text-white flex-shrink-0">${linePrice.toFixed(2)} €</span>
       </div>
     `;
   }).join('') + `
-    <div class="border-t pt-2 mt-2 flex justify-between font-black text-sm text-gray-900">
+    <div class="border-t border-white/10 pt-2 mt-2 flex justify-between font-black text-sm text-white">
       <span>Обща сума:</span>
-      <span>${total.toFixed(2)} €</span>
+      <span class="text-emagOrange">${total.toFixed(2)} €</span>
     </div>
   `;
 
@@ -1783,48 +1865,48 @@ function openOrderViewModal(order, updateUrl = false) {
     total += lineTotal;
 
     return `
-      <div class="flex items-center gap-3 bg-white border border-gray-200 rounded-xl p-3 shadow-sm">
+      <div class="flex items-center gap-3 bg-white/5 border border-white/10 rounded-xl p-3">
         ${img
-          ? `<img src="${escapeHtml(img)}" onclick="closeOrderViewModal(); openProductModal(${item.id})" class="w-16 h-16 object-cover rounded-lg cursor-pointer bg-slate-50 flex-shrink-0">`
-          : `<div class="w-16 h-16 rounded-lg bg-slate-100 flex items-center justify-center text-gray-400 flex-shrink-0"><i class="fa-solid fa-box"></i></div>`
+          ? `<img src="${escapeHtml(img)}" onclick="closeOrderViewModal(); openProductModal(${item.id})" class="w-16 h-16 object-contain rounded-lg cursor-pointer bg-white/95 p-1 flex-shrink-0">`
+          : `<div class="w-16 h-16 rounded-lg bg-white/10 flex items-center justify-center text-slate-400 flex-shrink-0"><i class="fa-solid fa-box"></i></div>`
         }
         <div class="flex-1 min-w-0">
-          <div ${product ? `onclick="closeOrderViewModal(); openProductModal(${item.id})"` : ''} class="font-bold text-sm text-gray-900 ${product ? 'cursor-pointer hover:text-emagBlue' : ''}">
+          <div ${product ? `onclick="closeOrderViewModal(); openProductModal(${item.id})"` : ''} class="font-bold text-sm text-white ${product ? 'cursor-pointer hover:text-sky-300' : ''}">
             ${escapeHtml(item.title)}
           </div>
-          <div class="text-xs text-gray-500 mt-0.5 flex flex-wrap gap-x-3">
-            <span>Количество: <b>${item.qty}</b></span>
-            <span>Цена: <b>${Number(item.price).toFixed(2)} €</b></span>
+          <div class="text-xs text-slate-400 mt-0.5 flex flex-wrap gap-x-3">
+            <span>Количество: <b class="text-slate-200">${item.qty}</b></span>
+            <span>Цена: <b class="text-slate-200">${Number(item.price).toFixed(2)} €</b></span>
             ${isAdminLoggedIn && (item.itemNumber || (product && product.itemNumber))
-              ? `<span>№: <b>${escapeHtml(item.itemNumber || product.itemNumber)}</b></span>`
+              ? `<span>№: <b class="text-amber-300">${escapeHtml(item.itemNumber || product.itemNumber)}</b></span>`
               : ''
             }
           </div>
         </div>
-        <div class="text-right font-black text-sm text-gray-900 flex-shrink-0">
+        <div class="text-right font-black text-sm text-emagOrange flex-shrink-0">
           ${lineTotal.toFixed(2)} €
         </div>
       </div>
     `;
   }).join('') + `
-    <div class="bg-slate-900 text-white rounded-xl px-4 py-3 flex items-center justify-between font-black text-base">
+    <div class="bg-emagBlue/25 border border-blue-400/30 text-white rounded-xl px-4 py-3 flex items-center justify-between font-black text-base">
       <span>Обща сума на поръчката:</span>
       <span>${total.toFixed(2)} €</span>
     </div>
   `;
 
   customerEl.innerHTML = `
-    <div class="bg-white border border-gray-200 rounded-xl p-3">
-      <div class="text-[11px] text-gray-500 font-semibold">Име и фамилия</div>
-      <div class="font-bold text-gray-900 mt-0.5">${escapeHtml(order.name)}</div>
+    <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+      <div class="text-[11px] text-slate-400 font-semibold">Име и фамилия</div>
+      <div class="font-bold text-white mt-0.5">${escapeHtml(order.name)}</div>
     </div>
-    <div class="bg-white border border-gray-200 rounded-xl p-3">
-      <div class="text-[11px] text-gray-500 font-semibold">Телефон</div>
-      <a href="tel:${escapeHtml(order.phone)}" class="font-bold text-emagBlue hover:underline mt-0.5 block">${escapeHtml(order.phone)}</a>
+    <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+      <div class="text-[11px] text-slate-400 font-semibold">Телефон</div>
+      <a href="tel:${escapeHtml(order.phone)}" class="font-bold text-sky-400 hover:underline mt-0.5 block">${escapeHtml(order.phone)}</a>
     </div>
-    <div class="bg-white border border-gray-200 rounded-xl p-3">
-      <div class="text-[11px] text-gray-500 font-semibold">Град</div>
-      <div class="font-bold text-gray-900 mt-0.5">${escapeHtml(order.city)}</div>
+    <div class="bg-white/5 border border-white/10 rounded-xl p-3">
+      <div class="text-[11px] text-slate-400 font-semibold">Град</div>
+      <div class="font-bold text-white mt-0.5">${escapeHtml(order.city)}</div>
     </div>
   `;
 

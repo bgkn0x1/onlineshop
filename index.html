@@ -16,13 +16,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
-    <!-- Собствени стилове -->
+    <!-- Собствени стилове (Dark Neon) -->
     <link rel="stylesheet" href="css/styles.css">
 </head>
-<body class="bg-slate-50 text-gray-800 min-h-screen flex flex-col justify-between">
+<body class="neon-bg text-slate-100 min-h-screen flex flex-col justify-between">
 
     <!-- Хедър и Навигация -->
-    <header class="bg-emagDark text-white sticky top-0 z-40 shadow-lg border-b border-gray-800">
+    <header class="glass-header text-white sticky top-0 z-40 shadow-lg">
         <div class="container mx-auto px-4 py-3 flex flex-col gap-3">
 
             <!-- Основен ред -->
@@ -31,17 +31,17 @@
                 <div class="flex items-center gap-2 sm:gap-3">
                     <a href="javascript:void(0)" onclick="switchView('home')" class="text-lg sm:text-2xl font-black tracking-tight flex items-center gap-1.5 flex-shrink-0">
                         <span class="bg-emagOrange text-white px-2 py-0.5 rounded-md text-sm sm:text-lg shadow-sm">Твоят</span>
-                        <span>Шанс</span>
+                        <span class="text-white">Шанс</span>
                     </a>
 
                     <div class="relative">
-                        <button id="categoryDropdownBtn" onclick="toggleCategoryDropdown(event)" class="text-xs sm:text-sm bg-gray-800 hover:bg-gray-700 px-3 py-2 rounded-lg focus:outline-none flex items-center gap-2 transition border border-gray-700">
+                        <button id="categoryDropdownBtn" onclick="toggleCategoryDropdown(event)" class="text-xs sm:text-sm bg-white/10 hover:bg-white/20 px-3 py-2 rounded-xl focus:outline-none flex items-center gap-2 transition border border-white/15">
                             <i class="fa-solid fa-bars text-emagOrange"></i>
-                            <span class="font-semibold hidden sm:inline">Категории</span>
+                            <span class="font-semibold hidden sm:inline text-white">Категории</span>
                         </button>
 
-                        <div id="categoryDropdownMenu" class="absolute left-0 mt-2 w-72 bg-white text-gray-800 rounded-xl shadow-2xl py-2 z-50 border border-gray-100 hidden">
-                            <div class="px-4 py-2 font-bold text-xs uppercase tracking-wider text-gray-400 border-b">Категории</div>
+                        <div id="categoryDropdownMenu" class="absolute left-0 mt-2 w-72 bg-slate-900 text-slate-100 rounded-2xl shadow-2xl py-2 z-50 border border-white/15 hidden">
+                            <div class="px-4 py-2 font-bold text-xs uppercase tracking-wider text-slate-400 border-b border-white/10">Категории</div>
                             <div id="categoryDropdownItems" class="max-h-[70vh] overflow-y-auto"></div>
                         </div>
                     </div>
@@ -49,8 +49,8 @@
 
                 <!-- Среда: Търсене (Десктоп) -->
                 <div class="hidden md:flex flex-1 max-w-xl mx-4 relative">
-                    <input type="text" id="searchInputDesktop" placeholder="Търсене на продукти, марки, категории..." class="w-full py-2.5 pl-4 pr-20 rounded-xl bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-emagOrange text-sm shadow-inner" oninput="handleSearch(this.value)">
-                    <button id="clearSearchDesktopBtn" onclick="clearSearch()" class="hidden absolute right-11 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 px-2 py-1" title="Изчисти търсенето">
+                    <input type="text" id="searchInputDesktop" placeholder="Търсене на продукти, марки, категории..." class="neon-input w-full py-2.5 pl-4 pr-20 rounded-xl text-sm" oninput="handleSearch(this.value)">
+                    <button id="clearSearchDesktopBtn" onclick="clearSearch()" class="hidden absolute right-11 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white px-2 py-1" title="Изчисти търсенето">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                     <button onclick="handleSearch(document.getElementById('searchInputDesktop').value)" class="absolute right-0 top-0 h-full bg-emagOrange hover:bg-orange-600 px-4 rounded-r-xl text-white transition" title="Търси">
@@ -60,11 +60,11 @@
 
                 <!-- Дясно: Бърз достъп + Количка -->
                 <div class="flex items-center gap-2">
-                    <button onclick="showCatalogView(); filterByCategory('Всички');" class="hidden lg:inline-flex items-center gap-1.5 text-sm text-gray-300 hover:text-white px-3 py-2 rounded-lg hover:bg-gray-800 transition font-medium">
-                        <i class="fa-solid fa-grid-2 text-xs"></i> Каталог
+                    <button onclick="showCatalogView(); filterByCategory('Всички');" class="hidden lg:inline-flex items-center gap-1.5 text-sm text-slate-300 hover:text-white px-3 py-2 rounded-xl hover:bg-white/10 transition font-medium">
+                        <i class="fa-solid fa-boxes-stacked text-xs text-sky-400"></i> Каталог
                     </button>
 
-                    <button onclick="openCartDrawer()" class="relative inline-flex items-center gap-2 bg-emagBlue hover:bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition shadow-md">
+                    <button onclick="openCartDrawer()" class="relative inline-flex items-center gap-2 bg-emagBlue hover:bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-xl font-bold text-xs sm:text-sm transition shadow-lg">
                         <i class="fa-solid fa-cart-shopping"></i>
                         <span class="hidden sm:inline">Количка</span>
                         <span id="cartCountBadge" class="bg-emagOrange text-white text-[11px] font-black px-1.5 py-0.5 rounded-full min-w-[20px] text-center leading-none">0</span>
@@ -75,8 +75,8 @@
             <!-- Мобилно търсене -->
             <div class="flex md:hidden items-center w-full">
                 <div class="flex-1 relative">
-                    <input type="text" id="searchInputMobile" placeholder="Търсене на продукти, марки, категории..." class="w-full py-2.5 pl-3.5 pr-16 rounded-xl bg-white text-gray-800 focus:outline-none text-sm" oninput="handleSearch(this.value)">
-                    <button id="clearSearchMobileBtn" onclick="clearSearch()" class="hidden absolute right-11 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 px-2 py-1" title="Изчисти">
+                    <input type="text" id="searchInputMobile" placeholder="Търсене на продукти, марки, категории..." class="neon-input w-full py-2.5 pl-3.5 pr-16 rounded-xl text-sm" oninput="handleSearch(this.value)">
+                    <button id="clearSearchMobileBtn" onclick="clearSearch()" class="hidden absolute right-11 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white px-2 py-1" title="Изчисти">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                     <button onclick="handleSearch(document.getElementById('searchInputMobile').value)" class="absolute right-0 top-0 h-full bg-emagOrange px-3.5 rounded-r-xl text-white">
@@ -92,56 +92,73 @@
 
         <!-- НАЧАЛЕН ИЗГЛЕД -->
         <section id="homeView" class="space-y-10">
-            <!-- Hero банер -->
-            <div onclick="showCatalogView(); filterByCategory('Всички');" class="group relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-700 via-indigo-600 to-purple-700 text-white p-6 sm:p-10 shadow-xl cursor-pointer hover:shadow-2xl transition duration-300">
-                <div class="absolute -right-10 -bottom-10 w-64 h-64 bg-white/10 rounded-full blur-2xl group-hover:scale-150 transition duration-500"></div>
-                <i class="fa-solid fa-boxes-stacked text-7xl sm:text-9xl opacity-15 absolute right-6 bottom-2 group-hover:scale-110 group-hover:rotate-3 transition duration-500"></i>
+            <!-- Hero банер с реален фото-колаж от оферти -->
+            <div class="neon-hero rounded-3xl p-6 sm:p-8 lg:p-10 relative overflow-hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                    <div class="lg:col-span-7 space-y-4 relative z-10">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="bg-emagOrange text-white text-xs uppercase px-3 py-1 rounded-full font-bold shadow-md inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-fire"></i> Онлайн витрина
+                            </span>
+                            <span id="heroAvailableCount" class="bg-white/10 backdrop-blur-md text-sky-200 text-xs px-3 py-1 rounded-full font-semibold border border-white/15">
+                                Зареждане...
+                            </span>
+                        </div>
 
-                <div class="relative z-10 space-y-4 max-w-xl">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="bg-emagOrange text-white text-xs uppercase px-3 py-1 rounded-full font-bold shadow-md inline-flex items-center gap-1.5">
-                            <i class="fa-solid fa-fire"></i> Онлайн витрина
-                        </span>
-                        <span id="heroAvailableCount" class="bg-white/20 backdrop-blur-md text-white text-xs px-3 py-1 rounded-full font-semibold border border-white/20">
-                            Зареждане...
-                        </span>
+                        <h1 class="text-3xl sm:text-5xl font-black leading-tight tracking-tight neon-text-gradient">
+                            Открийте страхотни оферти до -75%
+                        </h1>
+
+                        <p class="text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed">
+                            Подбрани стоки за дома, градината, техника и облекло на изгодни цени. Разгледайте реалните снимки, споделете с приятел или поръчайте за секунди.
+                        </p>
+
+                        <div class="pt-1 flex flex-wrap gap-3">
+                            <button onclick="showCatalogView(); filterByCategory('Всички');" class="inline-flex items-center gap-2 bg-emagOrange hover:bg-orange-600 text-white font-extrabold px-6 py-3 rounded-xl shadow-lg transition text-sm sm:text-base">
+                                <span>Разгледай всички</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </button>
+                            <button onclick="showCatalogView(); currentSort='discount'; filterByCategory('Всички');" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/15 font-bold px-5 py-3 rounded-xl transition text-sm sm:text-base">
+                                <i class="fa-solid fa-bolt text-amber-400"></i>
+                                <span>Топ намаления</span>
+                            </button>
+                        </div>
+
+                        <div class="pt-2 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-400">
+                            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-check text-emerald-400"></i> Реални оферти</span>
+                            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-truck-fast text-sky-400"></i> Бърза поръчка без регистрация</span>
+                            <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-link text-orange-400"></i> Споделяне с 1 клик</span>
+                        </div>
                     </div>
-                    <h1 class="text-3xl sm:text-5xl font-black leading-tight tracking-tight">
-                        Открийте страхотни оферти
-                    </h1>
-                    <p class="text-blue-100 text-sm sm:text-base">
-                        Единични бройки и подбрани артикули с големи отстъпки. Харесайте продукт, споделете го с приятел или поръчайте директно.
-                    </p>
-                    <div class="pt-2 flex flex-wrap gap-3">
-                        <span class="inline-flex items-center gap-2 bg-white text-emagBlue font-extrabold px-6 py-3 rounded-xl shadow hover:bg-gray-100 transition text-sm sm:text-base">
-                            <span>Разгледай всички продукти</span>
-                            <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
-                        </span>
-                    </div>
+
+                    <!-- Дясна част: Визуална витрина с реални снимки -->
+                    <div id="heroVisualShowcase" class="lg:col-span-5 grid grid-cols-2 gap-3 relative z-10"></div>
                 </div>
             </div>
 
             <!-- Избрани / Топ оферти -->
             <div id="featuredSection" class="space-y-4">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                     <div>
-                        <h2 class="text-xl sm:text-2xl font-black text-gray-900 flex items-center gap-2">
+                        <h2 class="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
                             <i class="fa-solid fa-bolt text-emagOrange"></i> Топ оферти
                         </h2>
-                        <p class="text-xs sm:text-sm text-gray-500">Избрани налични артикули с най-добра цена</p>
+                        <p class="text-xs sm:text-sm text-slate-400">Избрани налични артикули с най-висока отстъпка</p>
                     </div>
-                    <button onclick="showCatalogView(); filterByCategory('Всички');" class="text-xs sm:text-sm font-bold text-emagBlue hover:underline flex items-center gap-1">
+                    <button onclick="showCatalogView(); filterByCategory('Всички');" class="text-xs sm:text-sm font-bold text-sky-400 hover:text-sky-300 flex items-center gap-1">
                         Виж всички <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </button>
                 </div>
                 <div id="featuredProductsGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-5"></div>
             </div>
 
-            <!-- Категории -->
+            <!-- Категории с реални снимки -->
             <div class="space-y-4">
-                <div>
-                    <h2 class="text-xl sm:text-2xl font-black text-gray-900">Категории</h2>
-                    <p class="text-xs sm:text-sm text-gray-500">Изберете отдел, за да видите наличните артикули</p>
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-black text-white">Отдели и категории</h2>
+                        <p class="text-xs sm:text-sm text-slate-400">Изберете категория със снимка, за да видите наличните предложения</p>
+                    </div>
                 </div>
                 <div id="homeCategoriesGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4"></div>
             </div>
@@ -150,39 +167,39 @@
         <!-- КАТАЛОГ ИЗГЛЕД -->
         <section id="catalogView" class="space-y-5 hidden">
             <!-- Заглавие и навигация назад -->
-            <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center bg-white p-4 sm:p-5 rounded-2xl shadow-sm gap-4 border border-gray-100">
+            <div class="glass-panel flex flex-col lg:flex-row justify-between items-start lg:items-center p-4 sm:p-5 rounded-2xl shadow-lg gap-4">
                 <div class="space-y-1">
-                    <button onclick="switchView('home')" class="inline-flex items-center gap-1.5 text-xs font-bold text-emagBlue hover:underline mb-1">
+                    <button onclick="switchView('home')" class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-400 hover:text-sky-300 mb-1">
                         <i class="fa-solid fa-arrow-left"></i> Назад към начало
                     </button>
-                    <h2 id="catalogTitle" class="text-2xl font-black text-gray-900">Всички продукти</h2>
-                    <p id="catalogCount" class="text-sm text-gray-500">Зареждане...</p>
+                    <h2 id="catalogTitle" class="text-2xl font-black text-white">Всички продукти</h2>
+                    <p id="catalogCount" class="text-sm text-slate-400">Зареждане...</p>
                 </div>
 
                 <!-- Филтри и сортиране -->
                 <div class="flex items-center gap-2.5 w-full lg:w-auto justify-start lg:justify-end flex-wrap">
-                    <label class="inline-flex items-center gap-2 bg-slate-50 border border-gray-200 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-gray-700 cursor-pointer hover:bg-slate-100 transition select-none">
-                        <input type="checkbox" id="onlyAvailableToggle" onchange="toggleOnlyAvailable(this.checked)" class="rounded text-emagBlue focus:ring-emagBlue w-4 h-4">
+                    <label class="inline-flex items-center gap-2 bg-white/5 border border-white/15 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 cursor-pointer hover:bg-white/10 transition select-none">
+                        <input type="checkbox" id="onlyAvailableToggle" onchange="toggleOnlyAvailable(this.checked)" class="rounded text-emagBlue w-4 h-4">
                         <span>Само налични</span>
                     </label>
 
                     <div id="catalogShipmentFilterWrapper" class="hidden flex items-center gap-1.5">
-                        <label for="catalogShipmentFilter" class="text-xs sm:text-sm font-medium text-gray-600">Пратка:</label>
-                        <select id="catalogShipmentFilter" onchange="filterByShipmentCatalog(this.value)" class="border border-gray-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emagBlue">
+                        <label for="catalogShipmentFilter" class="text-xs sm:text-sm font-medium text-slate-300">Пратка:</label>
+                        <select id="catalogShipmentFilter" onchange="filterByShipmentCatalog(this.value)" class="neon-input rounded-xl px-3 py-2 text-xs sm:text-sm">
                             <option value="Всички">Всички</option>
                         </select>
                     </div>
 
                     <div id="catalogSizeFilterWrapper" class="hidden flex items-center gap-1.5">
-                        <label for="catalogSizeFilter" class="text-xs sm:text-sm font-medium text-gray-600">Размер:</label>
-                        <select id="catalogSizeFilter" onchange="filterBySizeCatalog(this.value)" class="border border-gray-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emagBlue">
+                        <label for="catalogSizeFilter" class="text-xs sm:text-sm font-medium text-slate-300">Размер:</label>
+                        <select id="catalogSizeFilter" onchange="filterBySizeCatalog(this.value)" class="neon-input rounded-xl px-3 py-2 text-xs sm:text-sm">
                             <option value="Всички">Всички</option>
                         </select>
                     </div>
 
                     <div class="flex items-center gap-1.5">
-                        <label for="sortSelect" class="text-xs sm:text-sm font-medium text-gray-600">Подредба:</label>
-                        <select id="sortSelect" onchange="sortProducts(this.value)" class="border border-gray-300 rounded-xl px-3 py-2 text-xs sm:text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emagBlue">
+                        <label for="sortSelect" class="text-xs sm:text-sm font-medium text-slate-300">Подредба:</label>
+                        <select id="sortSelect" onchange="sortProducts(this.value)" class="neon-input rounded-xl px-3 py-2 text-xs sm:text-sm">
                             <option value="default">По подразбиране</option>
                             <option value="newest">Най-нови първо</option>
                             <option value="price-asc">Цена: Ниска към Висока</option>
@@ -206,9 +223,9 @@
     </main>
 
     <!-- МОДАЛ: Детайли за продукт -->
-    <div id="productModal" onclick="if(event.target === this) closeProductModal()" class="fixed inset-0 bg-black/65 backdrop-blur-sm hidden z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-7 relative shadow-2xl modal-animate">
-            <button onclick="closeProductModal()" class="sticky float-right top-0 bg-gray-100 hover:bg-gray-200 text-gray-700 w-9 h-9 rounded-full flex items-center justify-center text-lg font-bold z-20 transition" title="Затвори (Esc)">
+    <div id="productModal" onclick="if(event.target === this) closeProductModal()" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="glass-modal text-slate-100 rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-7 relative modal-animate">
+            <button onclick="closeProductModal()" class="sticky float-right top-0 bg-white/10 hover:bg-white/20 text-white w-9 h-9 rounded-full flex items-center justify-center text-lg font-bold z-20 transition" title="Затвори (Esc)">
                 <i class="fa-solid fa-xmark"></i>
             </button>
             <div id="modalContent" class="flex flex-col gap-6"></div>
@@ -216,41 +233,41 @@
     </div>
 
     <!-- МОДАЛ: Lightbox за снимки -->
-    <div id="lightboxModal" onclick="if(event.target === this) closeLightbox()" class="fixed inset-0 bg-black/90 hidden z-[60] flex items-center justify-center p-4">
+    <div id="lightboxModal" onclick="if(event.target === this) closeLightbox()" class="fixed inset-0 bg-black/95 hidden z-[60] flex items-center justify-center p-4">
         <button onclick="closeLightbox()" class="absolute top-5 right-5 text-white bg-white/10 hover:bg-white/20 w-11 h-11 rounded-full flex items-center justify-center text-2xl transition" title="Затвори">
             <i class="fa-solid fa-xmark"></i>
         </button>
         <button id="lightboxPrevBtn" onclick="event.stopPropagation(); stepLightbox(-1)" class="hidden absolute left-4 text-white bg-white/10 hover:bg-white/20 w-11 h-11 rounded-full flex items-center justify-center text-xl transition">
             <i class="fa-solid fa-chevron-left"></i>
         </button>
-        <img id="lightboxImg" src="" alt="Увеличен преглед" class="max-h-[88vh] max-w-[90vw] object-contain rounded-lg shadow-2xl select-none">
-        <div id="lightboxCounter" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 bg-black/70 text-white text-xs font-bold px-3 py-1 rounded-full"></div>
+        <img id="lightboxImg" src="" alt="Увеличен преглед" class="max-h-[88vh] max-w-[90vw] object-contain rounded-xl shadow-2xl select-none">
+        <div id="lightboxCounter" class="hidden absolute bottom-5 left-1/2 -translate-x-1/2 bg-black/75 text-white text-xs font-bold px-3 py-1 rounded-full border border-white/15"></div>
         <button id="lightboxNextBtn" onclick="event.stopPropagation(); stepLightbox(1)" class="hidden absolute right-4 text-white bg-white/10 hover:bg-white/20 w-11 h-11 rounded-full flex items-center justify-center text-xl transition">
             <i class="fa-solid fa-chevron-right"></i>
         </button>
     </div>
 
     <!-- ЧЕКМЕДЖЕ: Количка -->
-    <div id="cartDrawer" onclick="if(event.target === this) closeCartDrawer()" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden z-50 flex justify-end">
-        <div class="bg-white w-full max-w-md h-full flex flex-col justify-between shadow-2xl drawer-animate">
-            <div class="p-5 border-b flex items-center justify-between bg-slate-50">
+    <div id="cartDrawer" onclick="if(event.target === this) closeCartDrawer()" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden z-50 flex justify-end">
+        <div class="bg-slate-900 border-l border-white/10 text-slate-100 w-full max-w-md h-full flex flex-col justify-between shadow-2xl drawer-animate">
+            <div class="p-5 border-b border-white/10 flex items-center justify-between bg-slate-950/60">
                 <div class="flex items-center gap-2.5">
-                    <i class="fa-solid fa-cart-shopping text-emagBlue text-xl"></i>
-                    <h3 class="text-lg font-black text-gray-900">Твоята количка</h3>
+                    <i class="fa-solid fa-cart-shopping text-sky-400 text-xl"></i>
+                    <h3 class="text-lg font-black text-white">Твоята количка</h3>
                 </div>
-                <button onclick="closeCartDrawer()" class="text-gray-500 hover:text-gray-800 w-8 h-8 rounded-full hover:bg-gray-200 flex items-center justify-center transition">
+                <button onclick="closeCartDrawer()" class="text-slate-400 hover:text-white w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center transition">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
 
             <div id="cartItemsContainer" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
 
-            <div id="cartFooter" class="p-5 border-t bg-slate-50 space-y-3 hidden">
-                <div class="flex items-center justify-between text-sm text-gray-600">
+            <div id="cartFooter" class="p-5 border-t border-white/10 bg-slate-950/60 space-y-3 hidden">
+                <div class="flex items-center justify-between text-sm text-slate-300">
                     <span>Спестявате:</span>
-                    <span id="cartSavingsValue" class="font-bold text-green-600">0.00 €</span>
+                    <span id="cartSavingsValue" class="font-bold text-emerald-400">0.00 €</span>
                 </div>
-                <div class="flex items-center justify-between text-lg font-black text-gray-900">
+                <div class="flex items-center justify-between text-lg font-black text-white">
                     <span>Общо:</span>
                     <span id="cartTotalValue">0.00 €</span>
                 </div>
@@ -258,7 +275,7 @@
                     <button onclick="openCheckoutModal()" class="w-full bg-emagOrange hover:bg-orange-600 text-white font-extrabold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2">
                         <i class="fa-solid fa-bag-shopping"></i> Продължи към поръчка
                     </button>
-                    <button onclick="clearCart()" class="w-full text-xs text-gray-500 hover:text-red-600 py-1.5 transition font-medium">
+                    <button onclick="clearCart()" class="w-full text-xs text-slate-400 hover:text-red-400 py-1.5 transition font-medium">
                         Изчисти количката
                     </button>
                 </div>
@@ -267,54 +284,54 @@
     </div>
 
     <!-- МОДАЛ: Поръчка -->
-    <div id="checkoutModal" onclick="if(event.target === this) closeCheckoutModal()" class="fixed inset-0 bg-black/65 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-6 relative shadow-2xl modal-animate">
-            <button onclick="closeCheckoutModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center">
+    <div id="checkoutModal" onclick="if(event.target === this) closeCheckoutModal()" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-modal text-slate-100 rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto p-6 relative modal-animate">
+            <button onclick="closeCheckoutModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
 
-            <h3 class="text-xl font-black text-gray-900 mb-1 flex items-center gap-2">
+            <h3 class="text-xl font-black text-white mb-1 flex items-center gap-2">
                 <i class="fa-solid fa-truck-fast text-emagOrange"></i> Бърза поръчка
             </h3>
-            <p class="text-xs text-gray-500 mb-4">Попълнете данните си и натиснете „Генерирай поръчка“.</p>
+            <p class="text-xs text-slate-400 mb-4">Попълнете данните си и натиснете „Генерирай поръчка“.</p>
 
             <!-- Преглед на артикулите в поръчката -->
-            <div id="checkoutSummaryItems" class="bg-slate-50 border rounded-xl p-3 mb-4 space-y-2 text-xs max-h-40 overflow-y-auto"></div>
+            <div id="checkoutSummaryItems" class="bg-white/5 border border-white/10 rounded-xl p-3 mb-4 space-y-2 text-xs max-h-40 overflow-y-auto"></div>
 
             <form id="checkoutForm" onsubmit="handleCheckoutSubmit(event)" class="space-y-3">
                 <div>
-                    <label for="orderName" class="block text-xs font-bold text-gray-700 mb-1">Име и фамилия *</label>
-                    <input type="text" id="orderName" required placeholder="напр. Иван Иванов" class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emagBlue">
+                    <label for="orderName" class="block text-xs font-bold text-slate-300 mb-1">Име и фамилия *</label>
+                    <input type="text" id="orderName" required placeholder="напр. Иван Иванов" class="neon-input w-full rounded-xl p-2.5 text-sm">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label for="orderPhone" class="block text-xs font-bold text-gray-700 mb-1">Телефон *</label>
-                        <input type="tel" id="orderPhone" required placeholder="08..." class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emagBlue">
+                        <label for="orderPhone" class="block text-xs font-bold text-slate-300 mb-1">Телефон *</label>
+                        <input type="tel" id="orderPhone" required placeholder="08..." class="neon-input w-full rounded-xl p-2.5 text-sm">
                     </div>
                     <div>
-                        <label for="orderCity" class="block text-xs font-bold text-gray-700 mb-1">Град *</label>
-                        <input type="text" id="orderCity" required placeholder="напр. София" class="w-full border border-gray-300 rounded-xl p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emagBlue">
+                        <label for="orderCity" class="block text-xs font-bold text-slate-300 mb-1">Град *</label>
+                        <input type="text" id="orderCity" required placeholder="напр. София" class="neon-input w-full rounded-xl p-2.5 text-sm">
                     </div>
                 </div>
 
-                <button id="checkoutSubmitBtn" type="submit" class="w-full bg-emagBlue hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition shadow-md flex items-center justify-center gap-2">
+                <button id="checkoutSubmitBtn" type="submit" class="w-full bg-emagBlue hover:bg-blue-600 text-white font-bold py-3 rounded-xl transition shadow-md flex items-center justify-center gap-2">
                     <i class="fa-solid fa-paper-plane"></i> Генерирай поръчка
                 </button>
             </form>
 
             <!-- Резултат след генериране -->
-            <div id="checkoutResult" class="hidden mt-5 pt-5 border-t space-y-3">
-                <div id="checkoutEmailStatus" class="bg-green-50 border border-green-200 text-green-800 rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
-                    <i class="fa-solid fa-circle-check text-green-600 text-base"></i>
+            <div id="checkoutResult" class="hidden mt-5 pt-5 border-t border-white/10 space-y-3">
+                <div id="checkoutEmailStatus" class="bg-emerald-950/70 border border-emerald-500/40 text-emerald-200 rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
                     <span>Поръчката е приета и изпратена! Можете да я копирате по-долу:</span>
                 </div>
-                <textarea id="generatedOrderText" readonly rows="7" class="w-full bg-slate-50 border rounded-xl p-3 text-xs font-mono text-gray-800"></textarea>
+                <textarea id="generatedOrderText" readonly rows="7" class="neon-input w-full rounded-xl p-3 text-xs font-mono"></textarea>
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="copyOrderText()" class="flex-1 bg-gray-900 hover:bg-gray-800 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <button type="button" onclick="copyOrderText()" class="flex-1 bg-white/10 hover:bg-white/20 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition border border-white/15">
                         <i class="fa-regular fa-copy"></i> Копирай поръчката
                     </button>
-                    <button type="button" onclick="copyOrderLink()" class="flex-1 bg-emagBlue hover:bg-blue-700 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                    <button type="button" onclick="copyOrderLink()" class="flex-1 bg-emagBlue hover:bg-blue-600 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
                         <i class="fa-solid fa-link"></i> Копирай линк
                     </button>
                 </div>
@@ -323,25 +340,25 @@
     </div>
 
     <!-- МОДАЛ: Преглед на поръчка (от споделен линк или админ панел) -->
-    <div id="orderViewModal" onclick="if(event.target === this) closeOrderViewModal()" class="fixed inset-0 bg-black/65 backdrop-blur-sm hidden z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 relative shadow-2xl modal-animate space-y-5">
-            <button onclick="closeOrderViewModal()" class="sticky float-right top-0 bg-gray-100 hover:bg-gray-200 text-gray-700 w-9 h-9 rounded-full flex items-center justify-center text-lg font-bold z-20 transition" title="Затвори">
+    <div id="orderViewModal" onclick="if(event.target === this) closeOrderViewModal()" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="glass-modal text-slate-100 rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 relative modal-animate space-y-5">
+            <button onclick="closeOrderViewModal()" class="sticky float-right top-0 bg-white/10 hover:bg-white/20 text-white w-9 h-9 rounded-full flex items-center justify-center text-lg font-bold z-20 transition" title="Затвори">
                 <i class="fa-solid fa-xmark"></i>
             </button>
 
             <div>
-                <span class="inline-flex items-center gap-1.5 bg-orange-50 text-emagOrange text-xs font-bold px-3 py-1 rounded-full">
+                <span class="inline-flex items-center gap-1.5 bg-orange-500/20 text-orange-300 border border-orange-400/30 text-xs font-bold px-3 py-1 rounded-full">
                     <i class="fa-solid fa-receipt"></i> Детайли за поръчка
                 </span>
-                <h3 class="text-xl sm:text-2xl font-black text-gray-900 mt-2">Какво е поръчано</h3>
-                <p id="orderViewDate" class="text-xs text-gray-500 mt-0.5"></p>
+                <h3 class="text-xl sm:text-2xl font-black text-white mt-2">Какво е поръчано</h3>
+                <p id="orderViewDate" class="text-xs text-slate-400 mt-0.5"></p>
             </div>
 
             <div id="orderViewItems" class="space-y-3"></div>
 
-            <div class="bg-slate-50 border border-gray-200 rounded-2xl p-4 space-y-2">
-                <h4 class="text-sm font-black text-gray-900 flex items-center gap-2">
-                    <i class="fa-solid fa-user text-emagBlue"></i> Информация за кого е поръчано
+            <div class="bg-white/5 border border-white/10 rounded-2xl p-4 space-y-2">
+                <h4 class="text-sm font-black text-white flex items-center gap-2">
+                    <i class="fa-solid fa-user text-sky-400"></i> Информация за кого е поръчано
                 </h4>
                 <div id="orderViewCustomer" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm pt-1"></div>
             </div>
@@ -350,10 +367,10 @@
                 <button id="orderViewMarkSoldBtn" type="button" onclick="markActiveOrderAsSold()" class="hidden flex-1 bg-amber-600 hover:bg-amber-700 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
                     <i class="fa-solid fa-tag"></i> Маркирай продадени
                 </button>
-                <button type="button" onclick="copyCurrentOrderView()" class="flex-1 bg-gray-900 hover:bg-gray-800 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
+                <button type="button" onclick="copyCurrentOrderView()" class="flex-1 bg-white/10 hover:bg-white/20 border border-white/15 text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition">
                     <i class="fa-regular fa-copy"></i> Копирай поръчката
                 </button>
-                <button type="button" onclick="closeOrderViewModal()" class="bg-gray-100 hover:bg-gray-200 text-gray-800 py-2.5 px-4 rounded-xl text-xs font-bold transition">
+                <button type="button" onclick="closeOrderViewModal()" class="bg-white/5 hover:bg-white/15 text-slate-300 py-2.5 px-4 rounded-xl text-xs font-bold transition">
                     Затвори
                 </button>
             </div>
@@ -361,34 +378,34 @@
     </div>
 
     <!-- МОДАЛ: АДМИН ПАНЕЛ -->
-    <div id="adminModal" onclick="if(event.target === this) closeAdminModal()" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto hidden">
-        <div class="bg-white rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 relative shadow-2xl modal-animate">
-            <button onclick="closeAdminModal()" class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center">
+    <div id="adminModal" onclick="if(event.target === this) closeAdminModal()" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto hidden">
+        <div class="glass-modal text-slate-100 rounded-2xl max-w-5xl w-full max-h-[92vh] overflow-y-auto p-5 sm:p-6 relative modal-animate">
+            <button onclick="closeAdminModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white w-9 h-9 rounded-full hover:bg-white/10 flex items-center justify-center">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
 
             <!-- Вход -->
             <div id="adminLoginSection" class="max-w-md mx-auto py-8 hidden">
                 <div class="text-center mb-6">
-                    <div class="w-12 h-12 rounded-2xl bg-blue-50 text-emagBlue mx-auto flex items-center justify-center text-xl mb-3">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-500/20 text-sky-400 mx-auto flex items-center justify-center text-xl mb-3 border border-blue-400/30">
                         <i class="fa-solid fa-shield-halved"></i>
                     </div>
-                    <h3 class="text-2xl font-black text-gray-900">Вход в Админ панел</h3>
-                    <p class="text-sm text-gray-500 mt-1">Въведете паролата за управление на витрината.</p>
+                    <h3 class="text-2xl font-black text-white">Вход в Админ панел</h3>
+                    <p class="text-sm text-slate-400 mt-1">Въведете паролата за управление на витрината.</p>
                 </div>
                 <form onsubmit="event.preventDefault(); verifyAdminPassword();" class="space-y-3">
-                    <input type="password" id="adminPasswordInput" placeholder="Парола..." class="w-full border border-gray-300 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-emagBlue">
-                    <button type="submit" class="w-full bg-emagBlue text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition">Вход</button>
+                    <input type="password" id="adminPasswordInput" placeholder="Парола..." class="neon-input w-full p-3 rounded-xl">
+                    <button type="submit" class="w-full bg-emagBlue text-white font-bold py-3 rounded-xl hover:bg-blue-600 transition">Вход</button>
                 </form>
-                <p id="adminLoginError" class="text-red-500 text-sm mt-3 text-center hidden font-medium">Грешна парола!</p>
+                <p id="adminLoginError" class="text-red-400 text-sm mt-3 text-center hidden font-medium">Грешна парола!</p>
             </div>
 
             <!-- Табло за управление -->
             <div id="adminDashboardSection" class="space-y-5 hidden">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b pb-4 gap-3 pr-8">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-white/10 pb-4 gap-3 pr-8">
                     <div>
-                        <h3 class="text-2xl font-black text-gray-900">Администраторски панел</h3>
-                        <p id="adminStatsSummary" class="text-xs text-gray-500 mt-1"></p>
+                        <h3 class="text-2xl font-black text-white">Администраторски панел</h3>
+                        <p id="adminStatsSummary" class="text-xs text-slate-400 mt-1"></p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <button id="syncGithubBtn" onclick="manualSyncGitHub()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition relative inline-flex items-center gap-1.5">
@@ -398,7 +415,7 @@
                                 <span class="relative inline-flex rounded-full h-3 w-3 bg-red-500"></span>
                             </span>
                         </button>
-                        <button onclick="toggleGithubSettingsPanel()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition inline-flex items-center gap-1.5" title="Настройка на GitHub токен в този браузър">
+                        <button onclick="toggleGithubSettingsPanel()" class="bg-white/10 hover:bg-white/20 text-slate-200 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition inline-flex items-center gap-1.5 border border-white/10" title="Настройка на GitHub токен в този браузър">
                             <i class="fa-solid fa-key"></i> GitHub токен
                         </button>
                         <button onclick="switchAdminTab('products'); openProductForm();" class="bg-green-600 hover:bg-green-700 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center gap-1.5">
@@ -411,145 +428,145 @@
                 </div>
 
                 <!-- Табове в Админ панела: Продукти / Поръчки -->
-                <div class="flex items-center gap-2 border-b pb-3">
+                <div class="flex items-center gap-2 border-b border-white/10 pb-3">
                     <button id="adminTabProductsBtn" onclick="switchAdminTab('products')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emagBlue text-white transition inline-flex items-center gap-2">
                         <i class="fa-solid fa-boxes-stacked"></i> Продукти
                     </button>
-                    <button id="adminTabOrdersBtn" onclick="switchAdminTab('orders')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-gray-100 text-gray-700 hover:bg-gray-200 transition inline-flex items-center gap-2">
+                    <button id="adminTabOrdersBtn" onclick="switchAdminTab('orders')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 text-slate-200 hover:bg-white/20 transition inline-flex items-center gap-2">
                         <i class="fa-solid fa-bag-shopping"></i> Поръчки
                         <span id="adminOrdersCountBadge" class="bg-emagOrange text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
                     </button>
                 </div>
 
-                <!-- Локален GitHub Token (запазва се само в браузъра на админа) -->
-                <div id="githubSettingsPanel" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-4 space-y-2">
+                <!-- Локален GitHub Token -->
+                <div id="githubSettingsPanel" class="hidden bg-indigo-950/60 border border-indigo-400/30 rounded-xl p-4 space-y-2">
                     <div class="flex items-start justify-between gap-3">
                         <div>
-                            <h4 class="text-sm font-bold text-indigo-950">GitHub Токен за директно записване</h4>
-                            <p class="text-xs text-indigo-800">Запазва се <strong>само локално в този браузър</strong> (localStorage) и никога не се качва в публичния код.</p>
+                            <h4 class="text-sm font-bold text-indigo-200">GitHub Токен за директно записване</h4>
+                            <p class="text-xs text-indigo-300">Запазва се <strong>само локално в този браузър</strong> (localStorage) и никога не се качва в публичния код.</p>
                         </div>
-                        <button onclick="toggleGithubSettingsPanel()" class="text-indigo-700 hover:text-indigo-900 text-sm"><i class="fa-solid fa-xmark"></i></button>
+                        <button onclick="toggleGithubSettingsPanel()" class="text-indigo-300 hover:text-white text-sm"><i class="fa-solid fa-xmark"></i></button>
                     </div>
                     <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="password" id="adminGithubTokenInput" placeholder="Въведете GitHub Personal Access Token (ghp_... / github_pat_...)" class="flex-1 border border-indigo-300 rounded-lg px-3 py-2 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="password" id="adminGithubTokenInput" placeholder="Въведете GitHub Personal Access Token (ghp_... / github_pat_...)" class="neon-input flex-1 rounded-lg px-3 py-2 text-xs">
                         <button onclick="saveAdminGithubToken()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-xs font-bold">Запази токена</button>
-                        <button onclick="clearAdminGithubToken()" class="bg-white border border-red-200 text-red-600 hover:bg-red-50 px-3 py-2 rounded-lg text-xs font-semibold">Изтрий</button>
+                        <button onclick="clearAdminGithubToken()" class="bg-white/10 border border-red-400/30 text-red-300 hover:bg-red-500/20 px-3 py-2 rounded-lg text-xs font-semibold">Изтрий</button>
                     </div>
                 </div>
 
                 <!-- ТАБ: ПРОДУКТИ -->
                 <div id="adminProductsTab" class="space-y-5">
-                <!-- Форма за добавяне/редакция -->
-                <div id="productFormContainer" class="hidden bg-slate-50 p-5 rounded-xl border space-y-4">
-                    <h4 id="formTitle" class="text-lg font-bold">Добавяне на нов продукт</h4>
-                    <form id="productForm" onsubmit="handleProductFormSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <input type="hidden" id="editProductId" value="">
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Заглавие *</label>
-                            <input type="text" id="formTitleInput" required class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Категория *</label>
-                            <select id="formCategoryInput" required class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                                <option value="Облекло">Облекло</option>
-                                <option value="Дрехи">Дрехи</option>
-                                <option value="Обувки">Обувки</option>
-                                <option value="За деца">За деца</option>
-                                <option value="Очила">Очила</option>
-                                <option value="Електроника">Електроника</option>
-                                <option value="Дом и кухня">Дом и кухня</option>
-                                <option value="Здраве и красота">Здраве и красота</option>
-                                <option value="Играчки и занятия">Играчки и занятия</option>
-                                <option value="Спорт и на открито">Спорт и на открито</option>
-                                <option value="Автомобилна">Автомобилна</option>
-                                <option value="Домашни любимци">Домашни любимци</option>
-                                <option value="Инструменти">Инструменти</option>
-                                <option value="Градина">Градина</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Редовна цена (€) *</label>
-                            <input type="number" step="0.01" id="formRegularPrice" required class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Промо цена (€)</label>
-                            <input type="number" step="0.01" id="formPromoPrice" class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                        </div>
-                        <div id="formSizeWrapper">
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Размер</label>
-                            <input type="text" id="formSize" placeholder="напр. M, 42, Универсален" class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Наличност статус</label>
-                            <select id="formStockStatus" class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                                <option value="наличен">Наличен</option>
-                                <option value="продаден">Продаден / Изчерпан</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Пратка <span class="text-gray-400 font-normal">(само за админ)</span></label>
-                            <input type="text" id="formShipment" placeholder="напр. 14" class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Номер на артикул <span class="text-gray-400 font-normal">(само за админ)</span></label>
-                            <input type="text" id="formItemNumber" placeholder="напр. A-104" class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer">
-                                <input type="checkbox" id="formPriority" class="rounded w-4 h-4 text-amber-500">
-                                <span><i class="fa-solid fa-star text-amber-400 mr-1"></i> Приоритетен продукт (показва се най-отпред)</span>
-                            </label>
-                        </div>
-                        <div class="md:col-span-2 space-y-2">
-                            <label class="block text-xs font-bold text-gray-700">Снимки на продукта (до 3 URL адреса)</label>
-                            <input type="url" id="formImage1" placeholder="Снимка 1 (задължителна) - https://..." required class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                            <input type="url" id="formImage2" placeholder="Снимка 2 (опционална) - https://..." class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                            <input type="url" id="formImage3" placeholder="Снимка 3 (опционална) - https://..." class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm">
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Кратко описание</label>
-                            <textarea id="formDescription" rows="2" class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm"></textarea>
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-xs font-bold text-gray-700 mb-1">Подробно описание (опционално)</label>
-                            <textarea id="formDetails" rows="3" class="w-full border border-gray-300 p-2.5 rounded-xl bg-white text-sm" placeholder="Детайлна информация, спецификации и др."></textarea>
-                        </div>
-                        <div class="md:col-span-2 flex justify-end gap-2">
-                            <button type="button" onclick="cancelProductForm()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-4 py-2 rounded-xl text-sm font-semibold">Отказ</button>
-                            <button type="submit" class="bg-emagBlue hover:bg-blue-700 text-white px-6 py-2 rounded-xl text-sm font-bold">Запиши</button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Списък и филтри в админ панела -->
-                <div class="space-y-3">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <h4 class="text-base font-bold text-gray-900">Управление на продукти</h4>
-                        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                            <input type="text" id="adminSearchInput" oninput="renderAdminProductsList()" placeholder="Търси по име, №, пратка..." class="border border-gray-300 rounded-xl px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-emagBlue">
-                            <select id="adminStatusFilter" onchange="renderAdminProductsList()" class="border border-gray-300 rounded-xl px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-emagBlue">
-                                <option value="all">Всички статуси</option>
-                                <option value="available">Само налични</option>
-                                <option value="sold">Само продадени</option>
-                                <option value="priority">Само приоритетни</option>
-                            </select>
-                            <select id="adminShipmentFilter" onchange="renderAdminProductsList()" class="border border-gray-300 rounded-xl px-3 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-emagBlue">
-                                <option value="Всички">Всички пратки</option>
-                            </select>
-                        </div>
+                    <!-- Форма за добавяне/редакция -->
+                    <div id="productFormContainer" class="hidden bg-white/5 p-5 rounded-xl border border-white/10 space-y-4">
+                        <h4 id="formTitle" class="text-lg font-bold text-white">Добавяне на нов продукт</h4>
+                        <form id="productForm" onsubmit="handleProductFormSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <input type="hidden" id="editProductId" value="">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Заглавие *</label>
+                                <input type="text" id="formTitleInput" required class="neon-input w-full p-2.5 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Категория *</label>
+                                <select id="formCategoryInput" required class="neon-input w-full p-2.5 rounded-xl text-sm">
+                                    <option value="Облекло">Облекло</option>
+                                    <option value="Дрехи">Дрехи</option>
+                                    <option value="Обувки">Обувки</option>
+                                    <option value="За деца">За деца</option>
+                                    <option value="Очила">Очила</option>
+                                    <option value="Електроника">Електроника</option>
+                                    <option value="Дом и кухня">Дом и кухня</option>
+                                    <option value="Здраве и красота">Здраве и красота</option>
+                                    <option value="Играчки и занятия">Играчки и занятия</option>
+                                    <option value="Спорт и на открито">Спорт и на открито</option>
+                                    <option value="Автомобилна">Автомобилна</option>
+                                    <option value="Домашни любимци">Домашни любимци</option>
+                                    <option value="Инструменти">Инструменти</option>
+                                    <option value="Градина">Градина</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Редовна цена (€) *</label>
+                                <input type="number" step="0.01" id="formRegularPrice" required class="neon-input w-full p-2.5 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Промо цена (€)</label>
+                                <input type="number" step="0.01" id="formPromoPrice" class="neon-input w-full p-2.5 rounded-xl text-sm">
+                            </div>
+                            <div id="formSizeWrapper">
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Размер</label>
+                                <input type="text" id="formSize" placeholder="напр. M, 42, Универсален" class="neon-input w-full p-2.5 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Наличност статус</label>
+                                <select id="formStockStatus" class="neon-input w-full p-2.5 rounded-xl text-sm">
+                                    <option value="наличен">Наличен</option>
+                                    <option value="продаден">Продаден / Изчерпан</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Пратка <span class="text-slate-400 font-normal">(само за админ)</span></label>
+                                <input type="text" id="formShipment" placeholder="напр. 14" class="neon-input w-full p-2.5 rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Номер на артикул <span class="text-slate-400 font-normal">(само за админ)</span></label>
+                                <input type="text" id="formItemNumber" placeholder="напр. A-104" class="neon-input w-full p-2.5 rounded-xl text-sm">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="inline-flex items-center gap-2 text-sm font-semibold text-slate-200 cursor-pointer">
+                                    <input type="checkbox" id="formPriority" class="rounded w-4 h-4 text-amber-500">
+                                    <span><i class="fa-solid fa-star text-amber-400 mr-1"></i> Приоритетен продукт (показва се най-отпред)</span>
+                                </label>
+                            </div>
+                            <div class="md:col-span-2 space-y-2">
+                                <label class="block text-xs font-bold text-slate-300">Снимки на продукта (до 3 URL адреса)</label>
+                                <input type="url" id="formImage1" placeholder="Снимка 1 (задължителна) - https://..." required class="neon-input w-full p-2.5 rounded-xl text-sm">
+                                <input type="url" id="formImage2" placeholder="Снимка 2 (опционална) - https://..." class="neon-input w-full p-2.5 rounded-xl text-sm">
+                                <input type="url" id="formImage3" placeholder="Снимка 3 (опционална) - https://..." class="neon-input w-full p-2.5 rounded-xl text-sm">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Кратко описание</label>
+                                <textarea id="formDescription" rows="2" class="neon-input w-full p-2.5 rounded-xl text-sm"></textarea>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-slate-300 mb-1">Подробно описание (опционално)</label>
+                                <textarea id="formDetails" rows="3" class="neon-input w-full p-2.5 rounded-xl text-sm" placeholder="Детайлна информация, спецификации и др."></textarea>
+                            </div>
+                            <div class="md:col-span-2 flex justify-end gap-2">
+                                <button type="button" onclick="cancelProductForm()" class="bg-white/10 hover:bg-white/20 text-slate-200 px-4 py-2 rounded-xl text-sm font-semibold">Отказ</button>
+                                <button type="submit" class="bg-emagBlue hover:bg-blue-600 text-white px-6 py-2 rounded-xl text-sm font-bold">Запиши</button>
+                            </div>
+                        </form>
                     </div>
-                    <div id="adminProductsList" class="space-y-2 max-h-[50vh] overflow-y-auto pr-1"></div>
-                </div>
+
+                    <!-- Списък и филтри в админ панела -->
+                    <div class="space-y-3">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <h4 class="text-base font-bold text-white">Управление на продукти</h4>
+                            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                                <input type="text" id="adminSearchInput" oninput="renderAdminProductsList()" placeholder="Търси по име, №, пратка..." class="neon-input rounded-xl px-3 py-1.5">
+                                <select id="adminStatusFilter" onchange="renderAdminProductsList()" class="neon-input rounded-xl px-3 py-1.5">
+                                    <option value="all">Всички статуси</option>
+                                    <option value="available">Само налични</option>
+                                    <option value="sold">Само продадени</option>
+                                    <option value="priority">Само приоритетни</option>
+                                </select>
+                                <select id="adminShipmentFilter" onchange="renderAdminProductsList()" class="neon-input rounded-xl px-3 py-1.5">
+                                    <option value="Всички">Всички пратки</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="adminProductsList" class="space-y-2 max-h-[50vh] overflow-y-auto pr-1"></div>
+                    </div>
                 </div>
 
                 <!-- ТАБ: ПОРЪЧКИ -->
                 <div id="adminOrdersTab" class="hidden space-y-4">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-blue-50 border border-blue-100 rounded-xl p-3 text-xs text-blue-900">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-blue-950/60 border border-blue-400/30 rounded-xl p-3 text-xs text-sky-200">
                         <div>
-                            <i class="fa-solid fa-envelope-circle-check text-emagBlue mr-1"></i>
-                            Всички клиентски поръчки се изпращат автоматично към <strong>onlineshop0001@abv.bg</strong> с директен линк. Тук се пазят поръчките, направени от този браузър.
+                            <i class="fa-solid fa-bell text-sky-400 mr-1"></i>
+                            Поръчките се изпращат автоматично в Discord. Тук се пази и локална история на поръчките в този браузър.
                         </div>
-                        <button onclick="clearAdminOrders()" class="text-red-600 hover:text-red-800 font-bold whitespace-nowrap self-end sm:self-center">
+                        <button onclick="clearAdminOrders()" class="text-red-400 hover:text-red-300 font-bold whitespace-nowrap self-end sm:self-center">
                             Изчисти списъка
                         </button>
                     </div>
@@ -560,11 +577,11 @@
     </div>
 
     <!-- ФИКСИРАНА АДМИН ЛЕНТА -->
-    <div id="adminBottomBar" class="fixed bottom-0 left-0 right-0 bg-gray-900 text-white px-4 sm:px-6 py-2.5 shadow-2xl z-40 flex flex-wrap items-center justify-between gap-2 border-t border-gray-700 hidden">
+    <div id="adminBottomBar" class="fixed bottom-0 left-0 right-0 bg-slate-950/95 backdrop-blur-md text-white px-4 sm:px-6 py-2.5 shadow-2xl z-40 flex flex-wrap items-center justify-between gap-2 border-t border-white/15 hidden">
         <div class="flex items-center gap-2 text-xs sm:text-sm font-medium">
             <span class="w-2.5 h-2.5 rounded-full bg-green-500 animate-pulse"></span>
             <span>Админ режим</span>
-            <span id="bottomUnsavedWarning" class="hidden text-amber-400 font-bold ml-1 text-xs bg-amber-950 px-2 py-0.5 rounded border border-amber-700">
+            <span id="bottomUnsavedWarning" class="hidden text-amber-300 font-bold ml-1 text-xs bg-amber-950 px-2 py-0.5 rounded border border-amber-700">
                 <i class="fa-solid fa-triangle-exclamation mr-1"></i> Има некачени промени
             </span>
         </div>
@@ -585,14 +602,14 @@
     <div id="toastContainer" class="fixed bottom-16 right-4 z-[70] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Футър -->
-    <footer class="bg-emagDark text-gray-400 py-6 border-t border-gray-800 mt-12">
+    <footer class="glass-header text-slate-400 py-6 mt-12 border-t border-white/10">
         <div class="container mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm">
             <div class="flex items-center gap-2">
                 <span class="font-bold text-white">Твоят Шанс</span>
                 <span>• Онлайн витрина</span>
             </div>
             <div>
-                <a href="javascript:void(0)" onclick="openAdminLogin()" class="text-xs text-gray-500 hover:text-gray-300 transition inline-flex items-center gap-1.5">
+                <a href="javascript:void(0)" onclick="openAdminLogin()" class="text-xs text-slate-400 hover:text-white transition inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-lock text-[10px]"></i> Админ панел
                 </a>
             </div>

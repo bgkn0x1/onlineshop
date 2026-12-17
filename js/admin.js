@@ -160,10 +160,10 @@ function switchAdminTab(tab) {
 
   if (productsBtn && ordersBtn) {
     productsBtn.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center gap-2 ${
-      !isOrders ? 'bg-emagBlue text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+      !isOrders ? 'bg-emagBlue text-white' : 'bg-white/10 text-slate-200 hover:bg-white/20'
     }`;
     ordersBtn.className = `px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition inline-flex items-center gap-2 ${
-      isOrders ? 'bg-emagBlue text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+      isOrders ? 'bg-emagBlue text-white' : 'bg-white/10 text-slate-200 hover:bg-white/20'
     }`;
   }
 
@@ -318,7 +318,7 @@ function renderAdminProductsList() {
   }
 
   if (filtered.length === 0) {
-    listEl.innerHTML = '<div class="text-center text-gray-400 text-sm py-8">Няма намерени продукти.</div>';
+    listEl.innerHTML = '<div class="text-center text-slate-400 text-sm py-8">Няма намерени продукти.</div>';
     return;
   }
 
@@ -329,18 +329,18 @@ function renderAdminProductsList() {
     const isSold = status === 'продаден';
 
     return `
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border shadow-sm ${p.priority ? 'ring-2 ring-amber-400' : 'border-gray-200'}">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/5 p-3 rounded-xl border ${p.priority ? 'ring-2 ring-amber-400 border-amber-400/50' : 'border-white/10'}">
         <div class="flex items-center gap-3 min-w-0">
-          <img src="${escapeHtml(getImageUrl(img))}" class="w-12 h-12 object-cover rounded-lg bg-slate-50 flex-shrink-0">
+          <img src="${escapeHtml(getImageUrl(img))}" class="w-12 h-12 object-contain rounded-lg bg-white/95 p-0.5 flex-shrink-0">
           <div class="min-w-0">
-            <div class="font-bold text-sm text-gray-900 flex items-center gap-1.5 truncate">
+            <div class="font-bold text-sm text-white flex items-center gap-1.5 truncate">
               ${p.priority ? '<i class="fa-solid fa-star text-amber-400 flex-shrink-0"></i>' : ''}
               <span class="truncate">${escapeHtml(p.title)}</span>
             </div>
-            <div class="text-xs text-gray-500 flex flex-wrap gap-x-2">
-              <span>${escapeHtml(p.category)}</span>
-              <span>• <b>${activePrice.toFixed(2)} €</b></span>
-              <span class="${isSold ? 'text-red-600' : 'text-emerald-600'} font-semibold">• ${escapeHtml(status)}</span>
+            <div class="text-xs text-slate-400 flex flex-wrap gap-x-2">
+              <span class="text-sky-400">${escapeHtml(p.category)}</span>
+              <span>• <b class="text-white">${activePrice.toFixed(2)} €</b></span>
+              <span class="${isSold ? 'text-red-400' : 'text-emerald-400'} font-semibold">• ${escapeHtml(status)}</span>
               ${p.shipment ? `<span>• Пратка ${escapeHtml(p.shipment)}</span>` : ''}
               ${p.itemNumber ? `<span>• № ${escapeHtml(p.itemNumber)}</span>` : ''}
             </div>
@@ -348,19 +348,19 @@ function renderAdminProductsList() {
         </div>
 
         <div class="flex items-center gap-1.5 flex-shrink-0 justify-end">
-          <button onclick="copyProductLink(${p.id}, this)" title="Копирай линк" class="p-2 rounded-lg text-xs bg-slate-100 text-gray-600 hover:bg-emagBlue hover:text-white transition">
+          <button onclick="copyProductLink(${p.id}, this)" title="Копирай линк" class="p-2 rounded-lg text-xs bg-white/10 text-slate-200 hover:bg-emagBlue hover:text-white transition">
             <i class="fa-solid fa-link"></i>
           </button>
-          <button onclick="toggleProductPriority(${p.id})" title="${p.priority ? 'Премахни приоритет' : 'Отбележи приоритетен'}" class="p-2 rounded-lg text-xs transition ${p.priority ? 'bg-amber-400 text-white hover:bg-amber-500' : 'bg-gray-100 text-gray-400 hover:bg-amber-100 hover:text-amber-500'}">
+          <button onclick="toggleProductPriority(${p.id})" title="${p.priority ? 'Премахни приоритет' : 'Отбележи приоритетен'}" class="p-2 rounded-lg text-xs transition ${p.priority ? 'bg-amber-400 text-slate-950 hover:bg-amber-500' : 'bg-white/10 text-slate-400 hover:bg-amber-400/20 hover:text-amber-300'}">
             <i class="fa-solid fa-star"></i>
           </button>
-          <button onclick="toggleProductStock(${p.id})" class="px-2.5 py-1.5 text-xs rounded-lg font-semibold transition ${!isSold ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'}">
+          <button onclick="toggleProductStock(${p.id})" class="px-2.5 py-1.5 text-xs rounded-lg font-semibold transition ${!isSold ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 border border-amber-400/30' : 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 border border-emerald-400/30'}">
             ${!isSold ? 'Маркирай продаден' : 'Маркирай наличен'}
           </button>
-          <button onclick="openEditProductForm(${p.id})" title="Редактирай" class="bg-blue-100 text-blue-700 hover:bg-blue-200 p-2 rounded-lg text-xs transition">
+          <button onclick="openEditProductForm(${p.id})" title="Редактирай" class="bg-blue-500/20 text-sky-300 hover:bg-blue-500/30 border border-blue-400/30 p-2 rounded-lg text-xs transition">
             <i class="fa-solid fa-pen"></i>
           </button>
-          <button onclick="deleteProduct(${p.id})" title="Изтрий" class="bg-red-100 text-red-700 hover:bg-red-200 p-2 rounded-lg text-xs transition">
+          <button onclick="deleteProduct(${p.id})" title="Изтрий" class="bg-red-500/20 text-red-300 hover:bg-red-500/30 border border-red-400/30 p-2 rounded-lg text-xs transition">
             <i class="fa-solid fa-trash"></i>
           </button>
         </div>
@@ -624,8 +624,8 @@ function renderAdminOrdersList() {
 
   if (orders.length === 0) {
     listEl.innerHTML = `
-      <div class="text-center text-gray-400 text-sm py-10 bg-slate-50 rounded-xl border border-dashed border-gray-200">
-        <i class="fa-solid fa-bag-shopping text-3xl text-gray-300 mb-2 block"></i>
+      <div class="text-center text-slate-400 text-sm py-10 bg-white/5 rounded-xl border border-dashed border-white/15">
+        <i class="fa-solid fa-bag-shopping text-3xl text-slate-500 mb-2 block"></i>
         Няма записани поръчки в този браузър.
       </div>
     `;
@@ -636,26 +636,26 @@ function renderAdminOrdersList() {
     const dateStr = order.createdAt ? new Date(order.createdAt).toLocaleString('bg-BG') : '';
     const isDone = order.status === 'изпълнена';
     const itemsHtml = (order.items || []).map(item => `
-      <div class="text-xs text-gray-700 flex items-center justify-between gap-2">
-        <span class="truncate">• <b>${item.qty} ×</b> ${escapeHtml(item.title)}${item.itemNumber ? ` <span class="text-gray-400">(№ ${escapeHtml(item.itemNumber)})</span>` : ''}</span>
-        <span class="font-bold flex-shrink-0">${(Number(item.price) * item.qty).toFixed(2)} €</span>
+      <div class="text-xs text-slate-200 flex items-center justify-between gap-2">
+        <span class="truncate">• <b>${item.qty} ×</b> ${escapeHtml(item.title)}${item.itemNumber ? ` <span class="text-slate-400">(№ ${escapeHtml(item.itemNumber)})</span>` : ''}</span>
+        <span class="font-bold flex-shrink-0 text-white">${(Number(item.price) * item.qty).toFixed(2)} €</span>
       </div>
     `).join('');
 
     return `
-      <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm space-y-3 ${isDone ? 'opacity-75' : ''}">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-2.5">
+      <div class="bg-white/5 border border-white/10 rounded-xl p-4 space-y-3 ${isDone ? 'opacity-70' : ''}">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
           <div>
-            <div class="font-black text-sm text-gray-900 flex items-center gap-2">
+            <div class="font-black text-sm text-white flex items-center gap-2">
               <span>${escapeHtml(order.name)}</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'}">
                 ${isDone ? 'Изпълнена' : 'Нова'}
               </span>
             </div>
-            <div class="text-xs text-gray-500 mt-0.5 flex flex-wrap gap-x-3">
-              <span><i class="fa-solid fa-phone mr-1 text-gray-400"></i>${escapeHtml(order.phone)}</span>
-              <span><i class="fa-solid fa-location-dot mr-1 text-gray-400"></i>${escapeHtml(order.city)}</span>
-              ${dateStr ? `<span><i class="fa-regular fa-clock mr-1 text-gray-400"></i>${escapeHtml(dateStr)}</span>` : ''}
+            <div class="text-xs text-slate-400 mt-0.5 flex flex-wrap gap-x-3">
+              <span><i class="fa-solid fa-phone mr-1 text-sky-400"></i>${escapeHtml(order.phone)}</span>
+              <span><i class="fa-solid fa-location-dot mr-1 text-sky-400"></i>${escapeHtml(order.city)}</span>
+              ${dateStr ? `<span><i class="fa-regular fa-clock mr-1 text-slate-500"></i>${escapeHtml(dateStr)}</span>` : ''}
             </div>
           </div>
           <div class="text-base font-black text-emagOrange">
@@ -663,21 +663,21 @@ function renderAdminOrdersList() {
           </div>
         </div>
 
-        <div class="space-y-1 bg-slate-50 rounded-lg p-2.5">
+        <div class="space-y-1 bg-slate-950/50 rounded-lg p-2.5 border border-white/5">
           ${itemsHtml}
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <button onclick="viewAdminOrder(${order.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emagBlue hover:bg-blue-700 text-white transition inline-flex items-center gap-1">
+          <button onclick="viewAdminOrder(${order.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emagBlue hover:bg-blue-600 text-white transition inline-flex items-center gap-1">
             <i class="fa-solid fa-eye"></i> Отвори
           </button>
-          <button onclick="copyAdminOrder(${order.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-gray-100 hover:bg-gray-200 text-gray-800 transition inline-flex items-center gap-1">
+          <button onclick="copyAdminOrder(${order.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white/10 hover:bg-white/20 text-slate-200 transition inline-flex items-center gap-1">
             <i class="fa-regular fa-copy"></i> Копирай
           </button>
-          <button onclick="toggleAdminOrderStatus(${order.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold ${isDone ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'} transition">
+          <button onclick="toggleAdminOrderStatus(${order.id})" class="px-3 py-1.5 rounded-lg text-xs font-bold ${isDone ? 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30' : 'bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'} transition">
             ${isDone ? 'Маркирай нова' : 'Маркирай изпълнена'}
           </button>
-          <button onclick="deleteAdminOrder(${order.id})" class="p-1.5 rounded-lg text-xs bg-red-100 text-red-700 hover:bg-red-200 transition" title="Изтрий">
+          <button onclick="deleteAdminOrder(${order.id})" class="p-1.5 rounded-lg text-xs bg-red-500/20 text-red-300 hover:bg-red-500/30 transition" title="Изтрий">
             <i class="fa-solid fa-trash"></i>
           </button>
         </div>
